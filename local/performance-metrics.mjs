@@ -93,6 +93,7 @@ export function runtimeProbes(g, campaign) {
   instrument(g.physics?.nav, 'findPath', 'nativePaths')
   instrument(g.enemies, 'update', 'nativeAI')
   instrument(campaign?.chapter3?.sniper, 'update', 'sniper')
+  instrument(campaign?.chapter3?.apronSniper, 'update', 'sniper')
   instrument(campaign?.chapter3?.clearance, 'update', 'clearance')
   instrument(campaign?.chapter4?.reinforcements, 'update', 'reinforcements')
   instrument(campaign?.chapter5?.battle, 'update', 'battle')
@@ -119,6 +120,7 @@ export function encounterStats(g, campaign, chapter) {
   if (chapter === 'CH3') {
     active += ch3?.clearance?.members?.filter(m => live(m.target.actor)).length ?? 0
     if (live(ch3?.sniper?.target?.actor)) active++
+    if (live(ch3?.apronSniper?.target?.actor)) active++
   }
   if (chapter === 'CH4') {
     active += ch4?.reinforcements?.members?.filter(m => m.type === 'soldier' && m.live && live(m.soldier.target.actor)).length ?? 0

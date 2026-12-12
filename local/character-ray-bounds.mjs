@@ -48,3 +48,33 @@ export function poseBounds(box, bones, radii) {
   // Pad for float weight sums at the world's actual coordinate magnitude.
   return box.expandByScalar(1e-6 * (1 + Math.max(min.length(), max.length())))
 }
+
+// Grounding a fallen character requires the lowest skinned vertex, but not
+// its X or Z. Compose the height row once per bone, then compute just that
+// component over the repaired mesh. These native rigs use packed attributes.
+export function skinFloor(instance, indices, inverseRoot) {
+  const {mesh,skeleton}=instance
+  const {position,skinWeight,skinIndex}=mesh.geometry.attributes
+  const p=position.array,w=skinWeight.array,b=skinIndex.array
+  const local=inverseRoot.clone().multiply(mesh.matrixWorld).multiply(mesh.bindMatrixInverse)
+  const offset=local.elements[13]
+  local.elements[13]=0 // Apply this translation once, after skinning.
+  const transform=local.clone(),rows=new Float64Array(skeleton.bones.length*4)
+  for(let i=0;i<skeleton.bones.length;i++){
+    const m=transform.copy(local).multiply(skeleton.bones[i].matrixWorld)
+      .multiply(skeleton.boneInverses[i]).multiply(mesh.bindMatrix).elements
+    for(let j=0;j<4;j++)rows[4*i+j]=m[4*j+1]
+  }
+  let lowest=Infinity
+  for(let k=0;k<indices.length;k++){
+    const i=indices[k],x=p[i*3],y=p[i*3+1],z=p[i*3+2]
+    let height=0
+    for(let j=i*4;j<i*4+4;j++){
+      if(!w[j])continue
+      const a=b[j]*4
+      height+=w[j]*(rows[a]*x+rows[a+1]*y+rows[a+2]*z+rows[a+3])
+    }
+    lowest=Math.min(lowest,height)
+  }
+  return lowest+offset
+}

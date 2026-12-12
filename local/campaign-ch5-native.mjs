@@ -1,7 +1,7 @@
 import { bindRobotCancellation } from './campaign-robot-pause.mjs'
 // Optional hooks for the native factories. Ownership includes activation ID:
 // the engine reuses the same robot object and skeletal resources after death.
-export function installChapter5Native(g,{combat,active}) {
+export function installChapter5Native(g,{combat,active,navigation}) {
   const T=g.THREE,ctx=g.enemies.debug.ctx,owned=new Map(),claims=new Map(),zero=new T.Vector3(),history=[]
   const original={think:ctx.think,provoke:ctx.provoke,rally:ctx.rally,shot:g.combat.enemyShot,explode:g.combat.explode,chapter5:ctx.chapter5}
   let disposed=false
@@ -42,7 +42,9 @@ export function installChapter5Native(g,{combat,active}) {
       if(actor.noSeeT>4){actor.mode='search';actor.modeT=8;ctx.releaseToken(actor)}
     }else if(r.los&&actor.seeT>(actor.mode==='patrol'?delay:delay*.45)){
       actor.mode='engage';actor.noSeeT=0;g.events.emit('enemy:alert',{enemy:actor})
-    }else if(actor.mode!=='patrol'){actor.modeT-=dt;if(actor.modeT<=0){actor.mode='patrol';actor.home.copy(actor.pos)}}
+    }else if(actor.mode!=='patrol'){
+      if(actor.type==='hound'&&actor.hasGoal&&actor.speed>.05)return
+      actor.modeT-=dt;if(actor.modeT<=0){actor.mode='patrol';actor.home.copy(actor.pos)}}
   }
   function canMelee(actor,view){
     const actual=combat.targetFor(actor),o=combat.observationFor(actor)
@@ -70,6 +72,9 @@ export function installChapter5Native(g,{combat,active}) {
     })
   }
   const hooks={owns,ownsBolt,active:enabled,target,think,canMelee,
+    // The engine also uses this factory in earlier chapters. Only the owned
+    // hounds use the berth's full-body path and short-step collision tests.
+    ground:actor=>owns(actor)?navigation?.hound:null,
     moveGull(actor,dt){
       const before=owned.get(actor).before??actor.pos,next=actor.pos.clone().addScaledVector(actor.vel,dt)
       if(flightBlocked(actor,before,next)){actor.pos.copy(before);actor.vel.set(0,0,0);return actor.pos}
@@ -124,13 +129,16 @@ export function installChapter5Native(g,{combat,active}) {
     if(!['hound','gull'].includes(enemy.type))throw Error('CH5 native bridge requires a native robot')
     const r={id:enemy.id,originalUpdate:enemy._update,targetId:null,view:null,los:false}
     r.release=combat.register({actor:enemy,kind:enemy.type,committed:()=>enemy.mode==='engage',
+      following:()=>enemy.type==='hound'&&enemy.hasGoal&&enemy.speed>.05&&['investigate','search'].includes(enemy.mode),
       collider:()=>({position:enemy.type==='gull'?enemy.pos.clone().add(new T.Vector3(0,-.5,0)):enemy.pos,radius:enemy.type==='hound'?.65:.5,height:enemy.type==='hound'?1.4:1}),
       eye:()=>enemy.sensor.clone(),forward:()=>enemy.fwd.clone(),alive:()=>enemy.id===r.id&&enemy.active&&enemy.alive})
     r.update=dt=>{
       if(!enabled()||enemy.id!==r.id)return
       const before=enemy.pos.clone();r.before=before
       r.originalUpdate.call(enemy,dt)
-      if(enemy.alive&&combat.blocked(enemy,before,enemy.pos,enemy.type==='hound'?.65:.5,enemy.type==='hound'?1.4:1)){
+      const ground=enemy.type==='hound'&&navigation?.hound
+      if(enemy.alive&&((ground&&!ground.clearLine(before,enemy.pos))||
+        combat.blocked(enemy,before,enemy.pos,enemy.type==='hound'?.65:.5,enemy.type==='hound'?1.4:1))){
         enemy.pos.copy(before);if(enemy.vel)enemy.vel.x=enemy.vel.z=0;if(enemy.type==='hound'){enemy.speed=0;enemy.planT=0}
       }
     }

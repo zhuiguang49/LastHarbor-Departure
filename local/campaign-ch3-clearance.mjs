@@ -156,7 +156,7 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
     m.path=route.path;return true
   }
   function move(m,goal,dt,speed){
-    const pos=m.target.actor.pos,nav=g.physics.nav
+    const pos=m.target.actor.pos,nav=navigation.ground??g.physics.nav
     if(!goal||horizontal(pos,goal)<=p.arrival)return false
     if(m.nextPlan<=0&&(!m.path.length||!m.plannedGoal||horizontal(m.plannedGoal,goal)>p.goalChange))plan(m,goal)
     let remaining=Math.min(dt,p.maxMoveSeconds),moved=false
@@ -240,11 +240,10 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
         m.nextSense-=dt;m.animationTime+=dt;m.firePose=Math.max(0,m.firePose-dt);m.burstWait=Math.max(0,m.burstWait-dt)
         if(!m.memory){m.lastKnown=null;m.knownKind=null;m.shared=false;m.coverReached=false}
         const far=horizontal(actor.pos,g.player.pos)>p.farDistance&&!m.memory&&!pending(m)
-        if(m.state!=='LOCK'&&!m.burstRemaining&&m.nextSense<=0){
-          m.visible=perceive(m);m.nextSense=far?p.farSenseSeconds:pending(m)?0:p.nearSenseSeconds
+        if(!pending(m)&&!m.burstRemaining&&m.nextSense<=0){
+          m.visible=perceive(m);m.nextSense=far?p.farSenseSeconds:p.nearSenseSeconds
           if(far)stats.farSenses++
           if(m.visible){const ground=m.visible.clone();ground.y=actor.pos.y;remember(m,ground,'seen')}
-          else if(m.state==='TRACK')cancel(m)
         }
         if(pending(m)){
           if(m.state==='TRACK'){
@@ -278,7 +277,15 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
           }
           role(m,moving?'Patrol':'Idle')
         }
-        if(!far||m.animationTime>=p.farAnimationSeconds){m.visual.update(m.animationTime);m.animationTime=0;stats.animationUpdates++}
+        // Keep simulation, turning, damage and close-range poses at native
+        // frequency. Spread the less frequent distant poses across ticks.
+        let animate=!far||m.animationTime>=p.farAnimationSeconds
+        if(ownerKey==='chapter-3'&&!shooting(m)){
+          const distance=horizontal(actor.pos,g.player.pos)
+          const period=far?p.farAnimationSeconds:distance>29?1/12:distance>17?1/24:0
+          animate=!period||Math.floor(time/period+m.phase)!==Math.floor((time-dt)/period+m.phase)
+        }
+        if(animate){m.visual.update(m.animationTime);m.animationTime=0;stats.animationUpdates++}
       }
       if(!active()){stop();return}
       let slots=members.filter(shooting).length
@@ -370,9 +377,9 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
   function onState({state}){if(state!=='playing')stop()}
   try{
     for(const definition of deployments){
-      const visual=createVisual(),m={id:definition.id,definition,visual,target:null,state:'IDLE',role:null}
+      const visual=createVisual(),m={id:definition.id,definition,phase:(members.length*.618034)%1,visual,target:null,state:'IDLE',role:null}
       members.push(m);g.scene.add(visual.root)
-      m.target=installCharacterTarget(g,visual.instance,{clipFor:role=>visual.clipFor(role),
+      m.target=installCharacterTarget(g,visual.instance,{interruptOnHit:false,clipFor:role=>visual.clipFor(role),
         animation:{playClip(index){if(index===visual.clipFor('Death'))role(m,'Death')},stop(){}},
         onStop:()=>cancel(m),onChange(){
           if(resetting||!m.target)return
@@ -382,6 +389,7 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
         }})
       m.target.actor.id=m.id;m.target.actor.type='clearance'
       if(combat)m.unregister=combat.register({actor:m.target.actor,kind:'soldier',committed:()=>shooting(m),
+        following:()=>m.memory>0&&m.path.length>0&&m.state==='INVESTIGATE',
         collider:()=>({position:m.target.actor.pos.clone(),radius:p.radius,height:p.height}),
         eye:()=>m.visual.getEye(),forward:()=>m.visual.getForward()})
     }

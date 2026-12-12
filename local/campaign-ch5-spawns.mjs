@@ -1,7 +1,11 @@
+import { berthGround } from './campaign-ch5-ground.mjs'
+
 // Audited coordinates in the unchanged original Berth 7. Runtime validation
 // also sees live shutters, aftermath props and the other owned slots.
 export const CH5_QUOTAS=Object.freeze({infected:7,soldier:5,hound:3,gull:3})
-export const CH5_BOUNDS=Object.freeze({minX:-40,maxX:29,minZ:-29,maxZ:29})
+// The north/south fences are at -30 and 28. The quay lip has a physical
+// stop at 30.03. Keep this envelope separate from the drone flight limits.
+export const CH5_BOUNDS=Object.freeze({minX:-40,maxX:30.03,minZ:-30,maxZ:28})
 export const CH5_GROUND_SITES=Object.freeze([
   [-18,-26],[18,-26],[-36,-20],[18,-20],[-30,-14],[18,-14],
   [-36,-8],[-30,-8],[-24,-8],[6,-8],[12,-8],[24,-8],
@@ -50,7 +54,7 @@ function onWalk(p,actor=false){
   return null
 }
 
-function stairRoute(g,ground,from,to){
+function stairRoute(g,ground,from,to,nav){
   const T=g.THREE
   const a=onWalk(from,true),b=onWalk(to)
   if(!a&&!b)return undefined
@@ -79,14 +83,14 @@ function stairRoute(g,ground,from,to){
   const end=b?atFoot(b):to
   // The inflated grid splits the passage under the bridge. Physically
   // verify a short step out of a blocked cell before using the ground mesh.
-  if(!a&&!g.physics.nav.isWalkable(start.x,start.z)){
+  if(!a&&!nav.isWalkable(start.x,start.z)){
     let found=false
     for(const [dx,dz] of [[-.35,0],[.35,0],[0,.35],[0,-.35]]){
       const q=start.clone()
-      if(!g.physics.nav.isWalkable(q.x+dx,q.z+dz))continue
+      if(!nav.isWalkable(q.x+dx,q.z+dz))continue
       const result=g.physics.moveCapsule(q,new T.Vector3(dx,-.1,dz),1,.32,1.8,true)
       if(!result.onGround||result.hitWall||!inChapter5(q)||Math.abs(q.y-start.y)>.09||
-        !g.physics.nav.isWalkable(q.x,q.z))continue
+        !nav.isWalkable(q.x,q.z))continue
       start=q;path.push(q);found=true;break
     }
     if(!found)return null
@@ -103,25 +107,20 @@ function stairRoute(g,ground,from,to){
 }
 
 export function createChapter5Navigation(g) {
-  const nav=g.physics.nav,stats={queries:0,rejected:0}
+  const ground=berthGround(g,CH5_BOUNDS,.32,1.8),wide=berthGround(g,CH5_BOUNDS,.65,1.4)
+  const stats={queries:0,rejected:0}
   function findPath(from,to){
     stats.queries++
-    const reject=()=>{stats.rejected++;return null}
-    if(!inChapter5(from)||!inChapter5(to)||!nav.isWalkable(from.x,from.z)||!nav.isWalkable(to.x,to.z))return reject()
-    const path=nav.findPath(from,to)
-    if(!path?.length||Math.hypot(path.at(-1).x-to.x,path.at(-1).z-to.z)>.05)return reject()
-    let previous=from
-    for(const point of path){
-      if(!inChapter5(point)||!nav.isWalkable(point.x,point.z)||!nav.clearLine(previous,point))return reject()
-      previous=point
-    }
-    return {path:Array.from(path,p=>p.clone()),kind:'native-berth7'}
+    const path=ground.findPath(from,to)
+    if(!path?.length){stats.rejected++;return null}
+    return {path,kind:'berth7-ground'}
   }
   function stairs(from,to){
     if(!inChapter5(from)||!inChapter5(to))return undefined
-    return stairRoute(g,findPath,from,to)
+    return stairRoute(g,findPath,from,to,ground)
   }
-  return {findPath,stairs,onWalk,contains:inChapter5,snapshot:()=>({...stats}),dispose(){}}
+  const hound={...wide,findPath:(from,to)=>wide.findPath(from,to,ground)}
+  return {ground,hound,findPath,stairs,onWalk,contains:inChapter5,snapshot:()=>({...stats}),dispose(){}}
 }
 
 export function createChapter5SpawnSelector(g,{actors,random,navigation}) {

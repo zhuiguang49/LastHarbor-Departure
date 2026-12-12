@@ -202,8 +202,8 @@ export function buildChapter3Environment(g, {assets} = {}) {
         c.rod('steel_galv',[6.5,.2,z],[9.5,5.1,z],.045)
         c.rod('steel_galv',[9.5,.2,z],[6.5,5.1,z],.045)
       }
-      c.slab('paint_grey',6.8,4.15,-155.04,9.2,4.65,-155)
-      c.col(6.8,4.15,-155.04,9.2,4.65,-155,'metal',{tag:'campaign-tower-sign'})
+      c.slab('paint_grey',6.8,4.01,-155.04,9.2,4.96,-155)
+      c.col(6.8,4.01,-155.04,9.2,4.96,-155,'metal',{tag:'campaign-tower-sign'})
       // The supplied observation platform sits on a braced upper east bay.
       // Its centre stays clear of the original tower standing position.
       c.slab('steel_dark',9.5,5.1,-155.6,13.7,5.2,-152.6)
@@ -221,6 +221,58 @@ export function buildChapter3Environment(g, {assets} = {}) {
         c.col(Math.min(a[0],b[0])-.03,2.6,Math.min(a[2],b[2])-.03,Math.max(a[0],b[0])+.03,3.7,Math.max(a[2],b[2])+.03,'metal',{tag:'campaign-ch3-tower-rail'})
       }
     })
+    // The loading deck spans the northern cross-row of the main apron. The
+    // west detour keeps its original freight screen, sightlines and clearances.
+    const {x,y,z}=CH3.apronPlatform,deck=recordAt(x,z).context
+    capture(()=>{
+      const steel=(material,x0,y0,z0,x1,y1,z1)=>{
+        deck.slab(material,x+x0,y+y0,z+z0,x+x1,y+y1,z+z1)
+        deck.col(x+x0,y+y0,z+z0,x+x1,y+y1,z+z1,'metal',{tag:'campaign-ch3-apron-platform'})
+      }
+      steel('steel_dark',-2.12,-.24,-1.47,2.12,0,1.47)
+      for(const side of [-1,1]){
+        const edge=side*2.06,end=side*1.41
+        for(const post of [-1.88,1.88]){
+          const foot=side*1.05
+          steel('steel_dark',post-.095,2.59-y,foot-.095,post+.095,-.24,foot+.095)
+          deck.rod('steel_galv',[x+post,2.72,z+foot],[x-post,y-.34,z+foot],.05)
+          steel('steel_galv',post-.04,0,end-.04,post+.04,.98,end+.04)
+        }
+        for(const h of [.45,.93]){
+          steel('paint_yellow',edge-.03,h,-1.41,edge+.03,h+.06,1.41)
+          steel('paint_yellow',-2.06,h,end-.03,2.06,h+.06,end+.03)
+        }
+        steel('paint_grey',-1.85,-1.22,end-.045,1.85,-.23,end+.045)
+      }
+    })
+    // Reflective plates and short rail markings remain readable with no
+    // bloom. All are attached to the actual structures and depth-tested.
+    const reflector=new T.MeshBasicMaterial({color:0xffac35,toneMapped:false})
+    ownedMaterials.add(reflector)
+    function sign(code,context,width,height,px,py,pz,yaw,rail){
+      const board=new T.Group();board.name='berth-'+code;board.position.set(px,py,pz);board.rotation.y=yaw
+      const stamp=g.mats.label(code,{color:'white',font:'stencil',distress:0})
+      const ink=new T.MeshBasicMaterial({map:stamp.material.map,color:0x100e0a,alphaTest:.35,toneMapped:false})
+      ownedMaterials.add(ink)
+      board.add(new T.Mesh(new T.PlaneGeometry(width*.97,height*1.19),ink))
+      // One batched draw per face for the enamel panel and reflective tape.
+      const markings=new T.InstancedMesh(new T.BoxGeometry(1,1,1),reflector,5)
+      const matrix=new T.Matrix4()
+      function mark(index,w,h,x,y,z){
+        markings.setMatrixAt(index,matrix.makeScale(w,h,.055).setPosition(x,y,z))
+      }
+      mark(0,width,height,0,0,-.06)
+      for(const side of [-1,1]){
+        mark(side<0?1:2,.11,.84,side*rail,1.29,-.12)
+        mark(side<0?3:4,.63,.09,side*(rail-.26),1.70,-.12)
+      }
+      markings.computeBoundingBox();markings.computeBoundingSphere()
+      owned.add(markings)
+      board.add(markings);context.dynRoot.add(board)
+    }
+    sign('06-A',c,2.70,1.08,8,4.49,-155.17,Math.PI,1.45)
+    sign('06-B',deck,3.7,1.2,x,y-.73,z-1.58,Math.PI,1.90)
+    sign('06-B',deck,3.7,1.2,x,y-.73,z+1.58,0,1.90)
     // Existing industrial factories supply physical cover even before the
     // preloaded user assets are passed in by the integration owner.
     place('forklift',-9,-178,Math.PI/2)
@@ -244,7 +296,6 @@ export function buildChapter3Environment(g, {assets} = {}) {
     label('06 六号泊位 / 工业卸货区',-20,.014,-191)
     label('维修安全屋 ←',-33.5,.014,-146)
     label('安全屋 / 维修工位',-36.88,1.9,-142,'x+',.16)
-    label('瞭望塔 / 六号照明平台',8,4.4,-155.045,'z-',.2)
     label('封锁控制通路 ← 04',-42,.014,-110)
     for(const {chunk,context,containers:items}of records.values()){
       own(context)

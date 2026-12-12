@@ -1,4 +1,4 @@
-// M3-A1: one stationary sniper. The parent owns FOV/LOS, actor HP and the
+// Both lookouts use the same tuning. The parent owns FOV/LOS, actor HP and the
 // native player's live collision height (1.8 standing / 1.15 crouched).
 export const SNIPER_CONFIG = Object.freeze({
   position:Object.freeze([8,5.2,-154]), yaw:.735, horizontalFovDegrees:130, range:80,

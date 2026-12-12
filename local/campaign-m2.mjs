@@ -149,7 +149,10 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     for (const id of ['chapter2','chapter3','chapter4','chapter5']) if (flags[`${id}IntroRead`])
       saved.state=applyCampaignEvent(saved.state,{type:`${id}-intro-read`,skipped:flags[`${id}IntroSkipped`]})
     if (flags.p07Read) saved.state=applyCampaignEvent(saved.state,{type:'p07-read'})
-    if (chapter3) saved.runtime.chapter3.sniper.warningSeen ||= chapter3.sniper.capture().warningSeen
+    if (chapter3) for (const name of ['sniper','apronSniper']) {
+      const lookout=saved.runtime.chapter3[name]
+      if (lookout) lookout.warningSeen ||= chapter3[name].warningSeen
+    }
     return saved
   }
   function validateCheckpoint(checkpoint) {

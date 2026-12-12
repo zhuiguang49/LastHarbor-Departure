@@ -4,7 +4,6 @@ import { CH2_SAFE_ZONES, CH2_BOOTH, CH2_SECTIONS, CH2 } from './campaign-ch2-lay
 // side's occupied interval is the union of the fixed and moving panels.
 export const CH2_SAFE_ROOM_DOOR = Object.freeze({floor:CH2_BOOTH.floor,top:CH2_BOOTH.top,
   width:CH2_BOOTH.width-2*CH2_BOOTH.post,depth:CH2_BOOTH.shutter,seconds:.8})
-const ammo=[12,18,12]
 export function installChapter2SafeRooms(g,{equipment,onCheckpoint=()=>{},canInteract=()=>true}={}) {
   const T=g.THREE,d=CH2_SAFE_ROOM_DOOR,root=new T.Group(),handles=[],geometries=[]
   root.name='campaign-ch2-safe-rooms';g.scene.add(root)
@@ -21,7 +20,7 @@ export function installChapter2SafeRooms(g,{equipment,onCheckpoint=()=>{},canInt
     const geometry=new T.PlaneGeometry(width,.13),object=new T.Mesh(geometry,material)
     geometries.push(geometry);object.position.set(...position);object.rotation.y=yaw;parent.add(object)
   }
-  const rooms=CH2_SAFE_ZONES.map((zone,index)=>{
+  const rooms=CH2_SAFE_ZONES.map(zone=>{
     const along=zone.yaw?'z':'x',cross=along==='z'?'x':'z',room={zone,along,cross,entered:false,consumed:false,forwardExited:false,doors:[]}
     const b=zone.bounds
     room.protectedVolume={min:new T.Vector3(b.minX,0,b.minZ),max:new T.Vector3(b.maxX,d.top,b.maxZ)}
@@ -72,11 +71,11 @@ export function installChapter2SafeRooms(g,{equipment,onCheckpoint=()=>{},canInt
       mesh([.17,.105,.14],dark,[x,1.015,wall+.14],pickup)
       mesh([.175,.012,.145],steel,[x,1.074,wall+.14],pickup)
     }
-    label(`P12 +${ammo[index]} · 已持步枪补满 · 一次领取`,[0,1.32,wall+.05],0,station,1.65)
+    label('步枪 40/160 · P12 12/48',[0,1.32,wall+.05],0,station,1.65)
     station.updateMatrixWorld(true)
     const bounds=new T.Box3(new T.Vector3(-.32,.9175,wall),new T.Vector3(.32,1.28,wall+.24)).applyMatrix4(station.matrixWorld)
     handles.push(g.physics.addBox(bounds.min,bounds.max,{surface:'metal',tag:`${zone.id}.shelf`}))
-    room.pickup=pickup;room.station=station.localToWorld(new T.Vector3(0,1.08,wall+.26));room.pistolAmmo=ammo[index]
+    room.pickup=pickup;room.station=station.localToWorld(new T.Vector3(0,1.08,wall+.26))
     return room
   })
   function leafBounds(door,side,progress){
@@ -189,11 +188,12 @@ export function installChapter2SafeRooms(g,{equipment,onCheckpoint=()=>{},canInt
     const zoneId=contains(g.player.pos)
     const room=zoneId && rooms.find(room=>room.zone.id===zoneId&&!room.consumed&&isSafe(g.player.pos)&&nearby(room.station))
     if(room){
-      g.hud.setPrompt('领取一次性弹药补给')
+      g.hud.setPrompt('一次补满已持步枪 / 手枪 · 弹匣与备用')
       if(!pressed || !room.entered)return false
       const slots=equipment.capture().slots
-      if(slots.pistol?.owned)equipment.addAmmo('pistol',room.pistolAmmo)
-      if(slots.rifle?.owned)equipment.refill('rifle')
+      const pistol=slots.pistol?.owned&&equipment.refill('pistol')
+      const rifle=slots.rifle?.owned&&equipment.refill('rifle')
+      if(!pistol&&!rifle){g.hud.setPrompt('已持枪械弹药已满 / 尚未持枪 · 保留补给');return true}
       room.consumed=true;room.pickup.visible=false;g.hud.setPrompt(null)
       // Reward and physical disappearance precede the host's complete commit.
       onCheckpoint({kind:'ammo',id:room.zone.id});return true

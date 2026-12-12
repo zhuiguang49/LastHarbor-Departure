@@ -7,7 +7,7 @@ const company=kind=>['soldier','hound','gull'].includes(kind)
 const hostile=(a,b)=>a==='player'?b!=='player':a==='infected'?b==='player'||b==='soldier':company(a)&&(b==='player'||b==='infected')
 
 // One local combat registry; it never replaces the player or the native loop.
-export function createChapter5Combat(g,{active,contains}) {
+export function createChapter5Combat(g,{active,contains,flightContains=contains}) {
   const T=g.THREE,records=new Map(),history=[],nativeMove=g.physics.moveCapsule
   let elapsed=0,serial=0,disposed=false,transaction=null
   const playing=()=>!disposed&&active()&&g.game.state==='playing'&&g.player.alive&&g.player.enabled!==false
@@ -24,9 +24,9 @@ export function createChapter5Combat(g,{active,contains}) {
     observer.target=target;observer.observation={id:id(target),visible:false,position:position.clone(),time:elapsed,kind}
     observer.expires=elapsed+memory(observer,position);observer.nextSense=Math.min(observer.nextSense,elapsed)
   }
-  function register({actor,kind,collider,eye,forward,committed=()=>false,alive=()=>actor.alive&&actor.active!==false}) {
+  function register({actor,kind,collider,eye,forward,committed=()=>false,following=null,alive=()=>actor.alive&&actor.active!==false}) {
     if(records.has(actor))throw Error('CH5 combat actor already registered')
-    const r={actor,kind,collider,eye,forward,committed,alive,target:null,observation:null,expires:0,nextSense:elapsed+(serial++%4)*.045}
+    const r={actor,kind,collider,eye,forward,committed,following,alive,target:null,observation:null,expires:0,nextSense:elapsed+(serial++%4)*.045}
     const originalDamage=actor.damage;r.originalDamage=originalDamage;r.views=new Map()
     if(kind!=='player'){
       r.damage=function(amount,point,dir,part='body'){
@@ -86,7 +86,13 @@ export function createChapter5Combat(g,{active,contains}) {
           r.expires=elapsed+memory(r,r.observation.position)
         }else if(r.observation)r.observation.visible=false
       }
-      if(r.observation&&elapsed>r.expires){r.target=null;r.observation=null}
+      // A long walk around a freight row can exceed the sensory timer.
+      // Finish travelling to the saved point while making progress; never
+      // refresh its position or visibility from the hidden actor.
+      if(r.observation&&elapsed>r.expires){
+        if(r.following?.()&&elapsed-r.observation.time<45){r.expires=elapsed+.3;continue}
+        r.target=null;r.observation=null
+      }
     }
   }
   function targetFor(actor){
@@ -162,8 +168,9 @@ export function createChapter5Combat(g,{active,contains}) {
   function fire(actor,origin,dir,range,damage){noise(actor,origin);return trace(actor,origin,dir,range,damage)}
   function projectile(actor,from,to,damage){const dir=to.clone().sub(from);return trace(actor,from,dir,dir.length(),damage)}
   function blocked(actor,from,to,radius,height){
-    if(records.get(actor)?.kind!=='player'&&(!contains(to)||
-      [[radius,0],[-radius,0],[0,radius],[0,-radius]].some(([x,z])=>!contains({x:to.x+x,y:to.y,z:to.z+z}))||
+    const kind=records.get(actor)?.kind,inside=kind==='gull'?flightContains:contains
+    if(kind!=='player'&&(!inside(to)||
+      [[radius,0],[-radius,0],[0,radius],[0,-radius]].some(([x,z])=>!inside({x:to.x+x,y:to.y,z:to.z+z}))||
       to.y+height>(g.physics.bounds?.max.y??30)))return true
     const dx=to.x-from.x,dz=to.z-from.z,length=dx*dx+dz*dz
     return [...records.values()].some(r=>{

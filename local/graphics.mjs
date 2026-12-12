@@ -64,8 +64,9 @@ export function characterView(g, chapter3) {
   const T = g.THREE, box = new T.Box3(), spheres = new WeakMap()
   const visible = [], hidden = []
   const berth = chapter3 ? [chapter3.worker.root,chapter3.sniper.visual.root,
+    ...(chapter3.apronSniper?[chapter3.apronSniper.visual.root]:[]),
     ...chapter3.clearance.members.map(m=>m.visual.root)] : []
-  function prepareMesh({mesh,skeleton},radii) {
+  function prepareMesh({mesh,skeleton,root},radii) {
     if (mesh.frustumCulled || mesh.bindMode !== T.AttachedBindMode) return
     let pose = spheres.get(mesh)
     if (!pose) {
@@ -74,6 +75,11 @@ export function characterView(g, chapter3) {
     }
     poseBounds(box,skeleton.bones,radii).applyMatrix4(mesh.bindMatrixInverse).getBoundingSphere(pose.sphere)
     pose.previous = mesh.boundingSphere
+    const proxy=mesh.userData?.distantBody
+    if(proxy&&root.position.distanceToSquared(g.camera.position)>24*24){
+      pose.full=mesh.geometry
+      mesh.geometry=proxy
+    }
     visible.push(pose)
     mesh.boundingSphere = pose.sphere
     mesh.frustumCulled = true
@@ -89,6 +95,7 @@ export function characterView(g, chapter3) {
     },
     restore() {
       for (const pose of visible) {
+        if(pose.full){pose.mesh.geometry=pose.full;pose.full=null}
         pose.mesh.frustumCulled = false
         pose.mesh.boundingSphere = pose.previous
         pose.previous = null

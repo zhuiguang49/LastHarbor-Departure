@@ -34,7 +34,6 @@ function format(text) {
   if ((m = text.match(/^(补给恢复中|弹药补给冷却) · ([0-9]+)秒$/))) return 'Resupply in ' + m[2] + 's'
   if ((m = text.match(/^弹药补给 · (.+)$/))) return 'Ammo · ' + english(m[1])
   if ((m = text.match(/^(.+) \/ 独立电池$/))) return english(m[1]) + ' / Battery'
-  if ((m = text.match(/^P12 \+(\d+) · 已持步枪补满 · 一次领取$/))) return 'P12 +' + m[1] + ' · Rifle refill · Once'
   if ((m = text.match(/^(控制台锁定 · )?清除封锁区感染者：(\d+)\/5( · 前往安全门控制台)?$/))) {
     return (m[1] ? 'Console locked · ' : '') + 'Clear infected ' + m[2] + '/5' + (m[3] ? ' · Go to gate console' : '')
   }

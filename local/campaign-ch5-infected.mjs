@@ -1,3 +1,4 @@
+import { CH5_BOUNDS } from './campaign-ch5-spawns.mjs'
 import { createCharacterAnimation } from './character-animation.mjs'
 import { installCharacterTarget } from './character-native-target.mjs'
 import { INFECTED_CLIPS } from './character-clips.mjs'
@@ -16,10 +17,10 @@ export function createChapter5Infected(g,{id,infected,combat,navigation,position
   const target=installCharacterTarget(g,instance,{animation,opponent,moveCapsule,
     clipFor:role=>INFECTED_CLIPS[role]?.index,onStop:()=>voice.stop()})
   const actor=target.actor;actor.id=id
-  const section={id:'ch5',bounds:{minX:-40,maxX:40,minZ:-30,maxZ:30}}
+  const section={id:'ch5',bounds:CH5_BOUNDS}
   const spawn={id,sectionId:section.id,position:{x:position.x,y:position.y,z:position.z},mode:'ordinary'}
   const ai=createChapter2Infected(g,{spawn,section,instance,animation,voice,target,opponent,moveCapsule,navigation,listenToPlayer:false})
-  const unregister=combat.register({actor,kind:'infected',committed:target.isAttacking,
+  const unregister=combat.register({actor,kind:'infected',committed:target.isAttacking,following:()=>ai.followingClue()||ai.scheduling().visible,
     collider:()=>({position:actor.pos,radius:p.radius,height:p.height}),
     eye:()=>actor.pos.clone().add(new T.Vector3(0,1.5,0)),
     forward:()=>new T.Vector3(-Math.sin(root.rotation.y),0,-Math.cos(root.rotation.y)),

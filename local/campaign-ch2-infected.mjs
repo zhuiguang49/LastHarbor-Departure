@@ -36,6 +36,7 @@ export function createChapter2Infected(g, {
 }) {
   const T=g.THREE, p=CH2_INFECTED_TUNING, actor=target.actor, root=instance.root
   if(!section)throw Error(`Unknown CH2 infected section: ${spawn.sectionId}`)
+  const nav=navigation?.ground??g.physics.nav
   const home=new T.Vector3(spawn.position.x,spawn.position.y,spawn.position.z)
   const velocity=new T.Vector3(),delta=new T.Vector3(),before=new T.Vector3()
   const eye=new T.Vector3(),source=new T.Vector3(),forward=new T.Vector3()
@@ -54,6 +55,7 @@ export function createChapter2Infected(g, {
   let goal=null,path=[],pathIndex=0,nextPlan=0,plannedGoal=null,wanderWait=.75,blockedTime=0
   let lastRole=null,voiceKind=null,nextIdle=0
   const navStats={attempts:0,failures:0,lastFailure:null,lastGoal:null,lastEndpoint:null}
+  const followingClue=()=>!!navigation?.ground&&state==='INVESTIGATE'&&pathIndex<path.length&&blockedTime<.25&&!!goal&&!reached(goal)
   const motion={distance:0,lastDistance:0,speed:0,hitWall:false,moving:false}
   const signals={stepsAccepted:0,stepsRejected:0,shotsAccepted:0,shotsRejected:0}
   const live=()=>enabled && !disposed && g.game.state==='playing' && g.player.alive && g.player.enabled && actor.alive
@@ -172,13 +174,12 @@ export function createChapter2Infected(g, {
     for(const offset of [0,1,-1,2,-2,3,-3,4])for(const radius of [1,1.6,2.3,3.2,4.6]){
       const angle=bearing+offset*Math.PI/4
       rim.set(point.x+radius*Math.cos(angle),0,point.z+radius*Math.sin(angle))
-      if(!inSection(rim)||!allowed(rim)||!g.physics.nav.isWalkable(rim.x,rim.z))continue
+      if(!inSection(rim)||!allowed(rim)||!nav.isWalkable(rim.x,rim.z))continue
       if(g.physics.lineOfSight(source.copy(rim).setY(1.5),head))return rim
     }
     return null
   }
   function plan() {
-    const nav=g.physics.nav
     navStats.attempts++;navStats.lastGoal=goal.toArray();navStats.lastEndpoint=null
     nextPlan=clock+p.repathSeconds+phase*.18
     // Native findPath silently replaces blocked endpoints up to 12 cells away.
@@ -231,7 +232,7 @@ export function createChapter2Infected(g, {
       // a shrinking part of it can round onto a different, blocked bridge cell.
       // Keep live endpoint checks and capsule collisions on every step.
       const onStairs=stairLeg(pathIndex)
-      if(!onStairs && (!g.physics.nav.isWalkable(waypoint.x,waypoint.z)||(!stairs && !g.physics.nav.clearLine(actor.pos,waypoint)))){failPath('path-leg-invalidated');break}
+      if(!onStairs && (!nav.isWalkable(waypoint.x,waypoint.z)||(!stairs && !nav.clearLine(actor.pos,waypoint)))){failPath('path-leg-invalidated');break}
       delta.copy(waypoint).sub(actor.pos);delta.y=0
       const distance=delta.length()
       if(distance<.04){pathIndex++;continue}
@@ -256,7 +257,7 @@ export function createChapter2Infected(g, {
       else for(let i=0;i<6;i++) {
         const angle=Math.random()*Math.PI*2,radius=1+Math.random()*(p.wanderRadius-1)
         const candidate=home.clone().add(new T.Vector3(Math.cos(angle)*radius,0,Math.sin(angle)*radius))
-        if(inSection(candidate)&&allowed(candidate)&&g.physics.nav.isWalkable(candidate.x,candidate.z)){goal=candidate;clearPath();break}
+        if(inSection(candidate)&&allowed(candidate)&&nav.isWalkable(candidate.x,candidate.z)){goal=candidate;clearPath();break}
       }
       wanderWait=1
     }
@@ -295,7 +296,7 @@ export function createChapter2Infected(g, {
       for(let i=0;i<8;i++){
         const angle=phase*Math.PI*2+searchIndex++*1.25,radius=1.6+phase*1.5
         const point=center.clone().add(new T.Vector3(Math.cos(angle)*radius,0,Math.sin(angle)*radius))
-        if(horizontal(point,actor.pos)<.75 || !allowed(point) || !g.physics.nav.isWalkable(point.x,point.z) || !g.physics.nav.clearLine(actor.pos,point))continue
+        if(horizontal(point,actor.pos)<.75 || !allowed(point) || !nav.isWalkable(point.x,point.z) || !nav.clearLine(actor.pos,point))continue
         goal=point;break
       }
       nextSearch=clock+(goal?1.7+phase*.75:.6)
@@ -345,7 +346,7 @@ export function createChapter2Infected(g, {
       disengage();steps.length=shots.length=0;playerSample.copy(g.player.pos)
     }else{
       protectedTarget=false
-      if(lastHeard?.kind==='alert' && clock-lastHeard.time>(elevatedPursuit(actor.pos,lastHeard.position)?elevatedMemory:p.groupMemory))lastHeard=null
+      if(lastHeard?.kind==='alert' && !followingClue() && clock-lastHeard.time>(elevatedPursuit(actor.pos,lastHeard.position)?elevatedMemory:p.groupMemory))lastHeard=null
       hear(dt);see()
       if(visible)onClue({kind:'seen',position:lastSeen.position,time:clock})
       else if(lastHeard?.time===clock && lastHeard.kind!=='alert')onClue({kind:lastHeard.kind,position:lastHeard.position,time:clock})
@@ -379,7 +380,7 @@ export function createChapter2Infected(g, {
     }else if(state==='INVESTIGATE') {
       goal=known?.position.clone()??null
       const following=known && elevatedPursuit(actor.pos,known.position) && clock-known.time<elevatedMemory
-      if(!goal || reached(goal) || stateTime>=p.investigateSeconds && !following)enter('SEARCH','last-location-reached-or-expired')
+      if(!goal || reached(goal) || stateTime>=p.investigateSeconds && !following && !followingClue())enter('SEARCH','last-location-reached-or-expired')
       else {
         const hurry=stairs && pathIndex<stairs.groundEnd && actor.pos.y<.36
         move(dt,following?(hurry?p.sprintSpeed:p.chaseSpeed):p.investigateSpeed)
@@ -468,7 +469,7 @@ export function createChapter2Infected(g, {
     canSleep:()=>!tracking && actor.alive && actor.hp===hp && state==='WANDER' && !lastSeen && !lastHeard && !steps.length && !shots.length,
     setSleeping(value){if(value&&!sleeping)silence();sleeping=!!value},
     sleep(dt){if(enabled && dt>0){clock+=dt;stateTime+=dt;cooldown=Math.max(0,cooldown-dt);playerSample.copy(g.player.pos)}},
-    scheduling:()=>({state,visible,pendingDamage:actor.hp!==hp}),
+    followingClue,scheduling:()=>({state,visible,pendingDamage:actor.hp!==hp}),
     receiveClue(clue) {
       if(!live() || tracking || !canSense() || !clue?.position)return false
       if(clue.local && (visible || memory() && clock-memory().time<1))return false

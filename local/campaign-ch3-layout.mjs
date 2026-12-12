@@ -7,6 +7,7 @@ export const CH3 = {
     {id:'yard-to-six',x:-60,minZ:-196,maxZ:-184},
     {id:'six-to-control',x:-60,minZ:-116,maxZ:-104},
   ],
+  apronPlatform:point(-9,-132,5.65),
   tower:point(8,-154,5.2),towerEye:point(8,-154,6.85),
   observation:{position:point(12,-154,4.6),standing:point(12,-153,5.4)},
   safeHouse:{position:point(-43,-142),bounds:{minX:-49.095,maxX:-36.905,minZ:-143.219,maxZ:-140.781},

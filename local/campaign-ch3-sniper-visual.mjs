@@ -1,4 +1,5 @@
 import { loadCharacterAsset } from './character-assets.mjs'
+import { skinFloor } from './character-ray-bounds.mjs'
 import { createCharacterAnimation } from './character-animation.mjs'
 import { sniperGun } from '/assets/harbor/ch3-sniper-derived/sniper.mesh.mjs'
 
@@ -56,6 +57,7 @@ export function createSniperVisual(g, resources) {
   const originalGeometry=instance.mesh.geometry,geometry=originalGeometry.clone(),indices=originalGeometry.index.array
   const repaired=new indices.constructor(indices.length-3),offset=18494*3
   repaired.set(indices.subarray(0,offset));repaired.set(indices.subarray(offset+3),offset)
+  const used=Uint32Array.from(new Set(repaired))
   geometry.setIndex(new T.BufferAttribute(repaired,1));instance.mesh.geometry=geometry
   const presentation=new T.Group(),adapter=root.children[0]
   root.add(presentation);presentation.add(adapter)
@@ -72,7 +74,7 @@ export function createSniperVisual(g, resources) {
   const world=object=>object.getWorldPosition(new T.Vector3())
   const worldQ=object=>object.getWorldQuaternion(new T.Quaternion())
   const rootPoint=object=>root.worldToLocal(world(object))
-  const setWorldQ=(bone,q)=>{bone.quaternion.copy(worldQ(bone.parent).invert().multiply(q));root.updateMatrixWorld(true)}
+  const setWorldQ=(bone,q)=>{bone.quaternion.copy(worldQ(bone.parent).invert().multiply(q));bone.updateWorldMatrix(false,true)}
   const palm=side=>world(bones[`${side}Hand`]).add(world(bones[`${side}HandMiddle1`])).multiplyScalar(.5)
   let role='Aim',locked=false,disposed=false,pitch=0,requestedPitch=0,reachError=0,groundOffset=0
   let target=null,lockedDirection=null,frozenGrip=null,basePose=null
@@ -80,6 +82,7 @@ export function createSniperVisual(g, resources) {
   const gripBase=new T.Vector3(.055,1.27,-.29),pivot=new T.Vector3(0,1.19,-.03)
   const forwardLocal=new T.Vector3(0,0,1),pitchAxis=new T.Vector3(1,0,0)
   const clipFor=name=>SNIPER_CLIPS[name]??null
+  const savedPose=instance.skeleton.bones.map(bone=>[bone,new T.Quaternion()])
   const restoreBones=()=>{
     if(basePose)for(const [bone,q] of basePose)bone.quaternion.copy(q)
     presentation.position.y=0;root.updateMatrixWorld(true)
@@ -129,17 +132,17 @@ export function createSniperVisual(g, resources) {
       const angle=(finger==='Thumb'?[.35,.6,.5]:[.65,1.05,.8])[n-1]
       bone.quaternion.multiply(new T.Quaternion().setFromAxisAngle(fingerAxes[bone.name],angle))
     }
-    root.updateMatrixWorld(true)
   }
   function placeGun(grip,q) {
     gun.quaternion.copy(worldQ(presentation).invert().multiply(q))
     gun.position.copy(presentation.worldToLocal(grip.clone()))
     gun.position.sub(new T.Vector3().fromArray(sniperGun.sockets.grip).multiplyScalar(sniperGun.scale).applyQuaternion(gun.quaternion))
-    root.updateMatrixWorld(true)
+    gun.updateWorldMatrix(false,true)
   }
   const updateSkin=()=>{root.updateMatrixWorld(true);instance.skeleton.update()}
   function applyPose() {
-    basePose=instance.skeleton.bones.map(bone=>[bone,bone.quaternion.clone()])
+    basePose=savedPose
+    for(const [bone,rotation] of basePose)rotation.copy(bone.quaternion)
     reachError=0;groundOffset=0
     if(role==='Aim'||role==='Fire'){
       // Fire's authored shoulder retreat exceeds the real left arm length.
@@ -148,7 +151,7 @@ export function createSniperVisual(g, resources) {
       root.updateMatrixWorld(true)
       for(const name of ['Spine','Spine1','Spine2']){
         const bone=bones[name],axis=pitchAxis.clone().applyQuaternion(worldQ(root)).applyQuaternion(worldQ(bone).invert())
-        bone.quaternion.multiply(new T.Quaternion().setFromAxisAngle(axis,pitch/3));root.updateMatrixWorld(true)
+        bone.quaternion.multiply(new T.Quaternion().setFromAxisAngle(axis,pitch/3));bone.updateWorldMatrix(false,true)
       }
       const q=new T.Quaternion().setFromUnitVectors(forwardLocal,direction)
       // Keep the rifle's up axis aligned with the body (no roll from shortest-arc +Z).
@@ -165,9 +168,8 @@ export function createSniperVisual(g, resources) {
     }
     updateSkin()
     if(role==='Death'){
-      let minimum=Infinity
-      const used=new Set(repaired),vertex=new T.Vector3(),inverse=root.matrixWorld.clone().invert()
-      for(const index of used){instance.mesh.getVertexPosition(index,vertex);vertex.applyMatrix4(instance.mesh.matrixWorld).applyMatrix4(inverse);minimum=Math.min(minimum,vertex.y)}
+      const vertex=new T.Vector3(),inverse=root.matrixWorld.clone().invert()
+      const minimum=skinFloor(instance,used,inverse)
       groundOffset=-minimum;presentation.position.y=groundOffset;updateSkin()
       // The dying hand releases the rifle; ground the dropped gun separately,
       // rather than lifting the entire corpse to accommodate a downward barrel.
@@ -198,8 +200,8 @@ export function createSniperVisual(g, resources) {
   }
   function watch(yaw) {
     if(disposed||locked||role!=='Aim')return
+    // Drop the target, not the pose. Only a fresh reset levels the gaze.
     target=null
-    pitch=requestedPitch=0
     root.rotation.y=yaw
   }
   function aimAt(point) {
@@ -223,7 +225,7 @@ export function createSniperVisual(g, resources) {
     locked=true;target=null;lockedDirection=direction.clone();frozenGrip=world(sockets.grip)
     return true
   }
-  function update(dt) {
+  function update(dt,follow=true) {
     if(disposed)return
     requireValue(Number.isFinite(dt)&&dt>=0,'dt must be nonnegative')
     if(locked&&role==='Aim')return // Freeze the evaluated Aim pose throughout LOCK.
@@ -236,7 +238,7 @@ export function createSniperVisual(g, resources) {
     }
     if(!locked&&role==='Aim')direction.set(0,Math.sin(pitch),-Math.cos(pitch)).applyQuaternion(worldQ(root))
     applyPose()
-    if(target&&dt>0)aimAt(target)
+    if(follow&&target&&dt>0)aimAt(target)
   }
   function reset() {
     if(disposed)return

@@ -4,7 +4,6 @@ import { CH1 } from './campaign-ch1-layout.mjs'
 // update belongs in the native level tick, AFTER player/camera and weapon updates.
 export function installCampaignSupplies(g, { equipment, emit }) {
   const T = g.THREE, view = g.weapon.equipmentView, left = view.hands[1]
-  const grant = { pistol: 48 }
   let consumed = false, exitConsumed = false, flashlightOwned = false, on = false, lastToggleFrame = null, lastInteractFrame = null
   const root = new T.Group(); root.name = 'campaign-warehouse-supplies'; g.scene.add(root)
   const steel = g.mats.get('steel_galv'), dark = g.mats.get('steel_dark'), rubber = g.mats.get('rubber')
@@ -43,7 +42,7 @@ export function installCampaignSupplies(g, { equipment, emit }) {
     if (!exit) {
       const display = flashlight(); display.rotation.y = Math.PI/2; display.position.set(0,-.03,-.08); pickup.add(display)
     }
-    const label = g.mats.label(exit ? '出口补给 · 步枪 40/160 · P12 12/48' : '仓库补给 · P12 弹药 · Q 手电',{color:'white',font:'sans',distress:.2})
+    const label = g.mats.label(exit ? '出口补给 · 步枪 40/160 · P12 12/48' : '弹药补满 · Q 手电',{color:'white',font:'sans',distress:.2})
     mesh(new T.BoxGeometry(exit ? 1.63 : 1.03,.21,.025),dark,[0,.28,-.36],group)
     mesh(new T.PlaneGeometry(exit ? 1.55 : .95,.13),label.material,[0,.28,-.34],group)
     return { position, yaw:anchor.yaw, pickup }
@@ -73,16 +72,15 @@ export function installCampaignSupplies(g, { equipment, emit }) {
     g.hud.setPrompt(isExit ? '领取出口弹药补给' : '领取弹药与手电筒')
     if (!g.input.pressed('interact') || lastInteractFrame === g.time.frame) return false
     lastInteractFrame = g.time.frame
+    equipment.refill('pistol'); equipment.refill('rifle')
     if (isExit) {
       exitConsumed = true
-      equipment.refill('rifle'); equipment.refill('pistol')
     } else {
       consumed = flashlightOwned = true
-      equipment.addAmmo('pistol',grant.pistol)
       on = !['rifle','knife'].includes(equipment.capture().activeWeapon)
     }
     station.pickup.visible = false; g.hud.setPrompt(null)
-    g.hud.message(isExit ? '已补满持有枪械的弹匣与备用弹药。' : '已取得有限弹药与手电 · Q 开关 · 手枪可与手电同时使用；长枪需收起手电。',6)
+    g.hud.message(isExit ? '已补满持有枪械的弹匣与备用弹药。' : '弹药已补满 · Q 开关手电 · 手枪可与手电同时使用。',6)
     const position = station.position
     g.audio.play('reload_magin',{pos:position,gain:.35,jitter:0})
     if (!isExit) emit({type:'supplies-acquired',ammo:true,flashlight:true})
@@ -122,7 +120,7 @@ export function installCampaignSupplies(g, { equipment, emit }) {
   function snapshot() {
     return { consumed, exitConsumed, flashlightOwned, on, position:warehouse.position.toArray(), yaw:warehouse.yaw, pickupVisible:warehouse.pickup.visible,
       exitPosition:exit.position.toArray(), exitYaw:exit.yaw, exitPickupVisible:exit.pickup.visible,
-      ammoGrant:{...grant}, beam:{active:light.intensity>0,intensity:light.intensity,position:light.position.toArray(),target:light.target.position.toArray()},
+      beam:{active:light.intensity>0,intensity:light.intensity,position:light.position.toArray(),target:light.target.position.toArray()},
       hand: left.position.toArray(), handLayer:left.layers.mask, flashlightLayer:handheld.layers.mask }
   }
   g.events.on('game:state',({state})=>{if(state !== 'playing') hide()})

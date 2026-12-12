@@ -25,6 +25,8 @@ export async function loadChapter3RuntimeResources(g) {
   }catch(error){dispose();throw error}
 }
 
+const apron=CH3.apronPlatform
+const apronConfig=Object.freeze({...SNIPER_CONFIG,position:Object.freeze([apron.x,apron.y,apron.z]),yaw:.26})
 const finitePoint=p=>p&&['x','y','z'].every(k=>Number.isFinite(p[k]))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 const copyPoint=p=>({x:p.x,y:p.y,z:p.z})
@@ -39,7 +41,7 @@ const copyProgress=p=>({radio:{triggered:[...p.radio.triggered],played:[...p.rad
 // atomic checkpoint. These controllers own only their existing CH3 instances.
 export function installChapter3Runtime(g,equipment,{resources,narrative,flags,emit,onCheckpoint=()=>{}}) {
   const T=g.THREE,d=CH3_RESCUE_DOOR,b=CH3.safeHouse.bounds
-  let sniper,clearance,rescue,ammo,worker,conversation,disposed=false,resetting=true
+  let sniper,apronSniper,clearance,rescue,ammo,worker,conversation,disposed=false,resetting=true
   let progress=initialProgress(),previousRoomPoint=null,inputFrame=null,lastEdgeFrame=null,edge=false,held=!!g.input.down?.('interact')
   const checkpoint=event=>{if(!resetting&&!disposed)onCheckpoint(event)}
   const blocked=()=>disposed||!flags().chapter3Entered||!flags().chapter3IntroRead||
@@ -67,7 +69,18 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
     }
     r.queue=r.queue.filter(id=>!r.skipped.includes(id));r.remaining=0
   }
-  function controllers(dt) {sniper.update(dt);clearance.update(dt);rescue.update(dt);ammo.update(dt)}
+  const threatAlive=()=>sniper.target.actor.alive||apronSniper.target.actor.alive
+  function defeated(){
+    if(resetting||disposed)return
+    if(!threatAlive())emit({type:'sniper-threat-resolved',method:'defeated'})
+    checkpoint({kind:'ch3-sniper-defeated'})
+  }
+  let warned=false
+  function warn(){
+    if(!warned)g.hud.message('高台有狙击手 · 寻找掩体',4)
+    warned=true
+  }
+  function controllers(dt) {sniper.update(dt);apronSniper.update(dt);clearance.update(dt);rescue.update(dt);ammo.update(dt)}
   function rescued(event) {
     if(resetting)return
     if(event.kind==='repair-unlocked')discardRadio(['blockade'])
@@ -76,14 +89,16 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
       emit({type:'worker-rescued'})
       // This callback comes only from the native indoor, facing/LOS rescue E.
       // A living tower remains active after the player has safely bypassed it.
-      if(sniper.target.actor.alive&&!flags().sniperThreatResolved)emit({type:'sniper-threat-resolved',method:'bypassed'})
+      if(threatAlive()&&!flags().sniperThreatResolved)emit({type:'sniper-threat-resolved',method:'bypassed'})
       enqueue('rescue')
     }
     checkpoint(event)
   }
   try {
     sniper=installChapter3Sniper(g,{visual:createSniperVisual(g,resources.sniperResources),narrative:combatGate,
-      onDefeated(){if(!resetting){emit({type:'sniper-threat-resolved',method:'defeated'});checkpoint({kind:'ch3-sniper-defeated'})}}})
+      onDefeated:defeated,onWarning:warn})
+    apronSniper=installChapter3Sniper(g,{visual:createSniperVisual(g,resources.sniperResources),narrative:combatGate,
+      id:'ch3-apron-sniper',config:apronConfig,onDefeated:defeated,onWarning:warn})
     worker=createWorkerVisual(g,resources.personnel)
     rescue=installChapter3Rescue(g,{worker,narrative:gate,onCheckpoint:rescued,
       getBlockers:()=>CH3_RESCUE_BLOCKERS.map(id=>clearance?.members.find(m=>m.id===id)?.target.actor)})
@@ -98,7 +113,7 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
       checkpoint({kind:'worker-testimony-completed'})
     }})
     resetting=false
-  }catch(error){ammo?.dispose();clearance?.dispose();rescue?.dispose();worker?.dispose();sniper?.dispose();throw error}
+  }catch(error){ammo?.dispose();clearance?.dispose();rescue?.dispose();worker?.dispose();apronSniper?.dispose();sniper?.dispose();throw error}
 
   function sampleInput() {
     if(inputFrame===g.time.frame)return
@@ -151,7 +166,7 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
       return
     }
     const p=g.player.pos
-    if(sniper.capture().warningSeen)enqueue('warning')
+    if(sniper.warningSeen||apronSniper.warningSeen)enqueue('warning')
     if(!rescue.capture().unlocked&&CH3_RESCUE_BLOCKERS.every(id=>clearance.members.find(m=>m.id===id)?.target.actor.alive)&&
       Math.abs(p.y)<.5&&Math.hypot(p.x-d.x,p.z-d.z)<10)enqueue('blockade')
     if(clearance.members.some(m=>m.target.actor.alive&&m.visible&&m.knownKind==='seen'&&m.memory>0&&m.lastKnown&&
@@ -161,19 +176,26 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
     previousRoomPoint=copyPoint(p)
     if(Number.isFinite(dt)&&dt>0)radioUpdate(dt)
   }
-  function capture() {return {version:1,sniper:sniper.capture(),clearance:clearance.capture(),rescue:rescue.capture(),ammo:ammo.capture(),progress:copyProgress(progress)}}
+  function capture() {return {version:2,sniper:sniper.capture(),apronSniper:apronSniper.capture(),clearance:clearance.capture(),rescue:rescue.capture(),ammo:ammo.capture(),progress:copyProgress(progress)}}
   function validateCapture(saved,missionFlags) {
     const invalid=()=>{throw Error('Invalid CH3 runtime capture')}
-    if(!saved||saved.version!==1)invalid()
+    if(!saved||![1,2].includes(saved.version)||saved.version===1&&saved.apronSniper!==undefined)invalid()
     clearance.validateCapture(saved.clearance);rescue.validateCapture(saved.rescue);ammo.validateCapture(saved.ammo)
-    const s=saved.sniper,c=s?.core,r=saved.progress?.radio
-    if(!s||s.version!==1||!Number.isFinite(s.hp)||s.hp<0||s.hp>SNIPER_CONFIG.actorHP||typeof s.alive!=='boolean'||s.alive!==(s.hp>0)||
-      typeof s.warningSeen!=='boolean'||!c||c.version!==1||!['IDLE','TRACK','LOCK','FIRE','COOLDOWN','SEARCH','DEAD'].includes(c.state)||
-      (c.state==='DEAD')!==!s.alive||!Number.isSafeInteger(c.shotId)||c.shotId<0||
-      ['time','aimElapsed','cooldownRemaining','searchRemaining'].some(k=>!Number.isFinite(c[k])||c[k]<0)||
-      ['target','direction'].some(k=>c[k]!==null&&(!Array.isArray(c[k])||c[k].length!==3||!c[k].every(Number.isFinite)))||
-      ['TRACK','LOCK'].includes(c.state)&&!c.target||c.state==='LOCK'&&(!c.direction||Math.hypot(...c.direction)<.99))invalid()
-    sniper.visual.animation.validateCapture(s.animation)
+    const r=saved.progress?.radio
+    function validateLookout(s,controller){
+      const c=s?.core
+      if((saved.version===2||s?.yaw!==undefined)&&!Number.isFinite(s?.yaw))invalid()
+      if(!s||s.version!==1||!Number.isFinite(s.hp)||s.hp<0||s.hp>SNIPER_CONFIG.actorHP||typeof s.alive!=='boolean'||s.alive!==(s.hp>0)||
+        typeof s.warningSeen!=='boolean'||!c||c.version!==1||!['IDLE','TRACK','LOCK','FIRE','COOLDOWN','SEARCH','DEAD'].includes(c.state)||
+        (c.state==='DEAD')!==!s.alive||!Number.isSafeInteger(c.shotId)||c.shotId<0||
+        ['time','aimElapsed','cooldownRemaining','searchRemaining'].some(k=>!Number.isFinite(c[k])||c[k]<0)||
+        ['target','direction'].some(k=>c[k]!==null&&(!Array.isArray(c[k])||c[k].length!==3||!c[k].every(Number.isFinite)))||
+        ['TRACK','LOCK'].includes(c.state)&&!c.target||c.state==='LOCK'&&(!c.direction||Math.hypot(...c.direction)<.99))invalid()
+      controller.visual.animation.validateCapture(s.animation)
+    }
+    validateLookout(saved.sniper,sniper)
+    if(saved.version===2)validateLookout(saved.apronSniper,apronSniper)
+    const defeated=!saved.sniper.alive&&(saved.version===1||!saved.apronSniper.alive)
     if(!r||!Number.isFinite(r.remaining)||r.remaining<0||r.remaining>8||
       !Array.isArray(r.triggered)||new Set(r.triggered).size!==r.triggered.length||r.triggered.some(key=>!radioGroups.includes(key))||
       ['played','skipped','queue'].some(k=>!Array.isArray(r[k])||new Set(r[k]).size!==r[k].length||r[k].some(id=>!radioIds.includes(id)))||
@@ -187,7 +209,7 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
       saved.rescue.rescued!==missionFlags.survivorRescued||saved.rescue.rescued!==missionFlags.survivorContacted||
       typeof missionFlags.testimonyHeard!=='boolean'||typeof missionFlags.accessCredentialObtained!=='boolean'||
       missionFlags.testimonyHeard!==missionFlags.accessCredentialObtained||missionFlags.testimonyHeard&&!saved.rescue.rescued||
-      typeof missionFlags.sniperThreatResolved!=='boolean'||missionFlags.sniperThreatResolved!==(!s.alive||saved.rescue.rescued)||
+      typeof missionFlags.sniperThreatResolved!=='boolean'||missionFlags.sniperThreatResolved!==(defeated||saved.rescue.rescued)||
       typeof missionFlags.chapter3Completed!=='boolean'||missionFlags.chapter3Completed&&!missionFlags.accessCredentialObtained)invalid()
     return true
   }
@@ -199,6 +221,11 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
       conversation.reset()
       if(saved)rescue.restore(saved.rescue);else rescue.reset()
       clearance.reset(saved?.clearance);sniper.reset(saved?.sniper,{keepWarning:retry})
+      // Legacy saves that already defeated the only lookout stay resolved.
+      // In all other legacy entries the apron platform starts at its normal pose.
+      const legacyDead=saved?.version===1&&!saved.sniper.alive
+      apronSniper.reset(legacyDead?{...saved.sniper,yaw:apronConfig.yaw}:saved?.apronSniper,{keepWarning:retry})
+      warned=sniper.warningSeen||apronSniper.warningSeen
       if(saved)ammo.restore(saved.ammo);else ammo.reset()
       progress=saved?copyProgress(saved.progress):initialProgress()
       if(retained){
@@ -224,8 +251,8 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
     g.hud.message('第三章完成 · 已抵达第七区控制廊道',8)
     checkpoint({kind:'chapter3-exited'});return true
   }
-  return {sniper,clearance,rescue,ammo,worker,conversation,update,interact,reset,capture,validateCapture,observeExit,
+  return {sniper,apronSniper,clearance,rescue,ammo,worker,conversation,update,interact,reset,capture,validateCapture,observeExit,
     snapshot:()=>({...capture(),active:active(),conversation:conversation.snapshot(),chapter4Implemented:false}),
-    dispose(){if(disposed)return;disposed=true;conversation.reset();ammo.dispose();clearance.dispose();rescue.dispose();worker.dispose();sniper.dispose()},
+    dispose(){if(disposed)return;disposed=true;conversation.reset();ammo.dispose();clearance.dispose();rescue.dispose();worker.dispose();apronSniper.dispose();sniper.dispose()},
   }
 }

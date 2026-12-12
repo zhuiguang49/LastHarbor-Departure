@@ -10,8 +10,9 @@ export function installChapter5Battle(g,{infected,personnel,active}) {
   const T=g.THREE,position=new T.Vector3(-30,0,-2),navigation=createChapter5Navigation(g),infectedSlots=new Map(),releases=new Map()
   let armed=false,disposed=false,departureStopped=false,radioIndex=0,radioRemaining=0
   const enabled=()=>!disposed&&!departureStopped&&armed&&active()
-  const combat=createChapter5Combat(g,{active:enabled,contains:inChapter5})
-  const native=installChapter5Native(g,{combat,active:enabled})
+  const combat=createChapter5Combat(g,{active:enabled,contains:inChapter5,
+    flightContains:p=>p.x>=-40&&p.x<=29&&p.z>=-29&&p.z<=29})
+  const native=installChapter5Native(g,{combat,active:enabled,navigation})
   for(let i=1;i<=CH5_QUOTAS.infected;i++){
     const id=`ch5-infected-${i}`
     infectedSlots.set(id,createChapter5Infected(g,{id,infected,combat,navigation,position}))
