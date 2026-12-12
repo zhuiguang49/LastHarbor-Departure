@@ -61,13 +61,16 @@ export function installChapter4Ammo(g,equipment,{enabled=()=>true,onChange=()=>{
     return true
   }
   const capture=()=>({version:1,cooldownRemaining,uses})
-  function reset(saved) {
-    const value=saved??{version:1,cooldownRemaining:0,uses:0}
-    if(value.version!==1||!Number.isFinite(value.cooldownRemaining)||value.cooldownRemaining<0||value.cooldownRemaining>CH4_AMMO_COOLDOWN||
+  function validateCapture(value) {
+    if(!value||value.version!==1||!Number.isFinite(value.cooldownRemaining)||value.cooldownRemaining<0||value.cooldownRemaining>CH4_AMMO_COOLDOWN||
       !Number.isSafeInteger(value.uses)||value.uses<0)throw Error('Invalid CH4 ammunition checkpoint')
+    return value
+  }
+  function reset(saved) {
+    const value=validateCapture(saved??{version:1,cooldownRemaining:0,uses:0})
     cooldownRemaining=value.cooldownRemaining;uses=value.uses
     inputFrame=updateFrame=null;lastEdgeFrame=g.time.frame;held=!!g.input.down?.('interact');edge=false
   }
-  return {update,interact,tryUse,prompt,capture,reset,
+  return {update,interact,tryUse,prompt,capture,validateCapture,reset,
     snapshot:()=>({...capture(),cooldownSeconds:CH4_AMMO_COOLDOWN,target:target.toArray(),available:active()&&cooldownRemaining===0})}
 }

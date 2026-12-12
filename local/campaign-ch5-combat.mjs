@@ -1,6 +1,7 @@
+import { infectedHearingRadius, elevatedPursuit, elevatedMemory } from './campaign-ch2-infected.mjs'
 import { rayCapsuleDistance } from './campaign-ch3-sniper-core.mjs'
 
-const senses={infected:{range:10,fov:100,memory:3,gun:25},soldier:{range:32,fov:110,memory:6,gun:30},
+const senses={infected:{range:10,fov:100,memory:3},soldier:{range:32,fov:110,memory:6,gun:30},
   hound:{range:45,fov:200,memory:11,gun:45},gull:{range:45,fov:200,memory:11,gun:45}}
 const company=kind=>['soldier','hound','gull'].includes(kind)
 const hostile=(a,b)=>a==='player'?b!=='player':a==='infected'?b==='player'||b==='soldier':company(a)&&(b==='player'||b==='infected')
@@ -13,20 +14,25 @@ export function createChapter5Combat(g,{active,contains}) {
   const live=r=>!!r&&r.alive()&&r.actor.alive!==false&&r.actor.active!==false&&contains(r.actor.pos)
   const record=(type,data)=>{history.push({type,time:elapsed,...data});if(history.length>160)history.shift()}
   const id=r=>r?.actor.id??(r?.kind==='player'?'player':null)
+  const memory=(observer,position)=>observer.kind==='infected' && elevatedPursuit(observer.actor.pos,position)
+    ? elevatedMemory : senses[observer.kind].memory
   function clue(observer,target,kind,position){
     if(!live(observer)||!live(target)||!hostile(observer.kind,target.kind))return
+    // An off-axis hit or sound must not switch an attack already in progress.
+    // Live perception, expiry and death can still invalidate the target.
+    if(observer.committed()&&live(observer.target)&&(observer.kind!=='infected'||observer.target!==target))return
     observer.target=target;observer.observation={id:id(target),visible:false,position:position.clone(),time:elapsed,kind}
-    observer.expires=elapsed+senses[observer.kind].memory;observer.nextSense=Math.min(observer.nextSense,elapsed)
+    observer.expires=elapsed+memory(observer,position);observer.nextSense=Math.min(observer.nextSense,elapsed)
   }
-  function register({actor,kind,collider,eye,forward,alive=()=>actor.alive&&actor.active!==false}) {
+  function register({actor,kind,collider,eye,forward,committed=()=>false,alive=()=>actor.alive&&actor.active!==false}) {
     if(records.has(actor))throw Error('CH5 combat actor already registered')
-    const r={actor,kind,collider,eye,forward,alive,target:null,observation:null,expires:0,nextSense:elapsed+(serial++%4)*.045}
+    const r={actor,kind,collider,eye,forward,committed,alive,target:null,observation:null,expires:0,nextSense:elapsed+(serial++%4)*.045}
     const originalDamage=actor.damage;r.originalDamage=originalDamage;r.views=new Map()
     if(kind!=='player'){
       r.damage=function(amount,point,dir,part='body'){
         if(!playing()||!live(r)||!(amount>0)||!Number.isFinite(amount))return false
         const source=records.get(transaction?.attacker??g.player)
-        if(!source||!hostile(source.kind,kind))return false
+        if(!live(source)||!hostile(source.kind,kind))return false
         clue(r,source,'hit',source.actor.pos)
         const before=actor.hp,result=originalDamage.call(actor,amount,point??actor.pos.clone(),dir,part)
         record('damage',{attacker:id(source),victim:id(r),amount,before,hp:actor.hp,killed:!actor.alive})
@@ -57,8 +63,9 @@ export function createChapter5Combat(g,{active,contains}) {
   function visible(observer,target){
     const p=senses[observer.kind],eye=observer.eye(),c=target.collider(),center=c.position.clone().add(new T.Vector3(0,c.height*.55,0))
     const d=center.clone().sub(eye),range=d.length(),flat=d.clone().setY(0),f=observer.forward().clone().setY(0)
-    if(range>p.range)return false
-    const near=company(observer.kind)&&observer.kind!=='soldier'&&range<3.5
+    const following=observer.kind==='infected'&&observer.target===target&&elevatedPursuit(observer.actor.pos,c.position)
+    if(range>p.range+(following?4:0))return false
+    const near=following&&flat.lengthSq()<3.5*3.5 || company(observer.kind)&&observer.kind!=='soldier'&&range<3.5
     const engaged=observer.kind==='hound'||observer.kind==='gull'?observer.actor.mode==='engage':false
     if(!near&&!engaged&&flat.lengthSq()>1e-8&&flat.normalize().dot(f.normalize())<Math.cos(p.fov*Math.PI/360))return false
     return [c.height*.55,c.height-.12,c.radius+.1].some(y=>g.physics.lineOfSight(eye,c.position.clone().add(new T.Vector3(0,y,0))))
@@ -76,7 +83,7 @@ export function createChapter5Combat(g,{active,contains}) {
         candidates.sort((a,b)=>r.actor.pos.distanceToSquared(a.actor.pos)*(a===r.target?.85:1)-r.actor.pos.distanceToSquared(b.actor.pos)*(b===r.target?.85:1))
         if(candidates.length){
           r.target=candidates[0];r.observation={id:id(r.target),visible:true,position:r.target.actor.pos.clone(),time:elapsed,kind:'seen'}
-          r.expires=elapsed+senses[r.kind].memory
+          r.expires=elapsed+memory(r,r.observation.position)
         }else if(r.observation)r.observation.visible=false
       }
       if(r.observation&&elapsed>r.expires){r.target=null;r.observation=null}
@@ -93,23 +100,34 @@ export function createChapter5Combat(g,{active,contains}) {
     return r.views.get(r.target)
   }
   function observationFor(actor){const r=records.get(actor),o=r?.observation;return playing()&&live(r)&&o?{...o,position:o.position.clone()}:null}
-  function noise(actor,origin,kind='gun',{sprint=false}={}){
+  function noise(actor,origin,kind='gun',{sprint=false,crouching=false}={}){
     const source=records.get(actor)
     if(!playing()||!live(source))return false
     record('noise',{source:id(source),kind,origin:origin.toArray()})
     for(const r of records.values()){
       if(r.kind==='player'||!live(r)||!hostile(r.kind,source.kind))continue
-      const p=senses[r.kind],clear=g.physics.lineOfSight(r.eye(),origin)
-      let range=kind==='step'?(r.kind==='infected'?10:r.kind==='soldier'?(sprint?12:8):0):p.gun
-      if(r.kind==='infected'&&!clear)continue
-      if(r.kind==='soldier'&&kind==='step'&&!clear)range*=.35
-      if(r.eye().distanceTo(origin)<=range&&!r.observation?.visible)clue(r,source,kind,source.actor.pos)
+      const infected=r.kind==='infected'
+      // A landing may occur between vision samples during the same swing.
+      // Keep the new evidence for recovery without transferring the attack.
+      const landing=infected&&kind==='land'&&r.target===source
+      if(r.observation?.visible&&!landing)continue
+      if(kind==='land'&&!infected)continue
+      // CH5 uses the same acoustic model, but routes only hostile observations
+      // through this registry. Soldiers keep their original hearing rules.
+      let range=infected?infectedHearingRadius(kind,{sprint,crouching}):
+        kind==='step'?(r.kind==='soldier'&&!crouching?(sprint?12:8):0):senses[r.kind].gun
+      if(!range)continue
+      const eye=r.eye(),distance=eye.distanceTo(origin)
+      if(distance>range)continue
+      if((infected||kind==='step')&&!g.physics.lineOfSight(eye,origin))
+        range=infected?infectedHearingRadius(kind,{sprint,crouching,occluded:true}):range*.35
+      if(distance<=range)clue(r,source,kind,source.actor.pos)
     }
     return true
   }
   function damageFrom(attacker,victim,amount,point,dir,part='body'){
     const a=records.get(attacker),b=records.get(victim)
-    if(!playing()||!a||!live(b)||!hostile(a.kind,b.kind)||!(amount>0)||!Number.isFinite(amount))return false
+    if(!playing()||!live(a)||!live(b)||!hostile(a.kind,b.kind)||!(amount>0)||!Number.isFinite(amount))return false
     const previous=transaction;transaction={attacker}
     try{
       if(b.kind==='player'){
@@ -122,7 +140,7 @@ export function createChapter5Combat(g,{active,contains}) {
   function trace(actor,origin,direction,range,amount){
     const source=records.get(actor),dir=direction.clone().normalize()
     const empty={hit:false,blocked:false,targetId:null,worldDistance:null,actorDistance:null,friendDistance:null,point:null,normal:null,surface:null,damage:0}
-    if(!playing()||!source||!Number.isFinite(range)||range<=0||!dir.lengthSq())return empty
+    if(!playing()||!live(source)||!Number.isFinite(range)||range<=0||!dir.lengthSq())return empty
     const world=g.physics.raycast(origin,dir,range)
     let victim=null,nearest=Infinity,friendDistance=Infinity,actorDistance=Infinity
     for(const r of records.values()){
@@ -182,11 +200,16 @@ export function createChapter5Combat(g,{active,contains}) {
   }
   const onStep=e=>{
     const p=g.player
-    if(finite(e?.pos)&&!p.crouching&&p.onGround&&p.speed>.5&&p.vel&&Math.hypot(p.vel.x,p.vel.z)>.5&&
+    if(finite(e?.pos)&&p.onGround&&p.speed>.5&&p.vel&&Math.hypot(p.vel.x,p.vel.z)>.5&&
       Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)<=.1)
-      noise(p,new T.Vector3(e.pos.x,e.pos.y+.2,e.pos.z),'step',{sprint:!!e.sprint})
+      noise(p,new T.Vector3(e.pos.x,e.pos.y+.2,e.pos.z),'step',{sprint:!!e.sprint,crouching:!!p.crouching})
   }
-  g.events.on('weapon:fire',onFire);g.events.on('player:step',onStep)
+  const onLand=e=>{
+    const p=g.player
+    if(finite(e?.pos)&&p.onGround&&e.speed>4&&Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)<=.1)
+      noise(p,new T.Vector3(e.pos.x,e.pos.y+.2,e.pos.z),'land')
+  }
+  g.events.on('weapon:fire',onFire);g.events.on('player:step',onStep);g.events.on('player:land',onLand)
   return {register,targetFor,observationFor,update,noise,damageFrom,fire,projectile,move,blocked,
     // Native blast/target adapters use this list without exposing mutable state.
     actors:()=>[...records.values()].filter(live).map(r=>({actor:r.actor,kind:r.kind,collider:r.collider(),eye:r.eye()})),
@@ -194,7 +217,7 @@ export function createChapter5Combat(g,{active,contains}) {
     snapshot:()=>({elapsed,registered:records.size,actors:[...records.values()].map(r=>({id:id(r),kind:r.kind,alive:live(r),
       targetId:id(r.target),observation:r.observation?{...r.observation,position:r.observation.position.toArray()}:null})),history:history.map(e=>({...e}))}),
     dispose(){if(disposed)return;disposed=true
-      g.events.off('weapon:fire',onFire);g.events.off('player:step',onStep)
+      g.events.off('weapon:fire',onFire);g.events.off('player:step',onStep);g.events.off('player:land',onLand)
       if(g.physics.moveCapsule===playerMove)g.physics.moveCapsule=nativeMove
       for(const r of records.values())if(r.damage&&r.actor.damage===r.damage)r.actor.damage=r.originalDamage
       records.clear();history.length=0},

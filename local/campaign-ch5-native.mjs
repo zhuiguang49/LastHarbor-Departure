@@ -1,3 +1,4 @@
+import { bindRobotCancellation } from './campaign-robot-pause.mjs'
 // Optional hooks for the native factories. Ownership includes activation ID:
 // the engine reuses the same robot object and skeletal resources after death.
 export function installChapter5Native(g,{combat,active}) {
@@ -77,6 +78,9 @@ export function installChapter5Native(g,{combat,active}) {
     melee(actor,view,amount){if(!canMelee(actor,view))return false;return view.damage(amount,actor.pos.clone())},
     projectile(bolt,distance){
       if(!enabled())return false
+      // Retain ownership until retirement so the native loop cannot redirect
+      // an invalidated projectile to its legacy player-only code path.
+      if(!bolt.owner.alive||!bolt.owner.active||bolt.ownerId!==bolt.owner.id)return true
       const result=combat.projectile(bolt.owner,bolt.pos,bolt.pos.clone().addScaledVector(bolt.dir,distance),g.enemies.TUNE.gull.boltDamage)
       if(result.blocked&&result.point)g.events.emit('impact',{point:result.point,normal:result.normal,surface:result.surface,dir:bolt.dir,from:'enemy'})
       return result.hit||result.blocked
@@ -87,7 +91,7 @@ export function installChapter5Native(g,{combat,active}) {
   const provokeWrapper=actor=>{
     if(!owns(actor))return original.provoke.call(ctx,actor)
     const o=combat.observationFor(actor)
-    if(o&&enabled()){actor.lastKnown.copy(o.position);actor.mode='investigate';actor.modeT=10;actor.seeT=1;actor.senseT=0}
+    if(o&&enabled()&&actor.mode!=='engage'){actor.lastKnown.copy(o.position);actor.mode='investigate';actor.modeT=10;actor.seeT=1;actor.senseT=0}
   }
   const rallyWrapper=(position,radius,goal,source)=>{if(!owns(source))return original.rally.call(ctx,position,radius,goal,source)}
   const shotWrapper=(origin,dir,options={})=>{
@@ -98,7 +102,7 @@ export function installChapter5Native(g,{combat,active}) {
   }
   const explodeWrapper=(position,radius,damage,from,owner)=>{
     if(!owns(owner))return original.explode.call(g.combat,position,radius,damage,from)
-    if(!enabled())return
+    if(!enabled()||!owner.alive)return
     for(const {actor,collider}of combat.actors()){
       if(actor===owner)continue
       const point=collider.position.clone().add(new T.Vector3(0,collider.height*.5,0)),distance=point.distanceTo(position)
@@ -119,7 +123,7 @@ export function installChapter5Native(g,{combat,active}) {
     if(owned.has(enemy))unregister(enemy)
     if(!['hound','gull'].includes(enemy.type))throw Error('CH5 native bridge requires a native robot')
     const r={id:enemy.id,originalUpdate:enemy._update,targetId:null,view:null,los:false}
-    r.release=combat.register({actor:enemy,kind:enemy.type,
+    r.release=combat.register({actor:enemy,kind:enemy.type,committed:()=>enemy.mode==='engage',
       collider:()=>({position:enemy.type==='gull'?enemy.pos.clone().add(new T.Vector3(0,-.5,0)):enemy.pos,radius:enemy.type==='hound'?.65:.5,height:enemy.type==='hound'?1.4:1}),
       eye:()=>enemy.sensor.clone(),forward:()=>enemy.fwd.clone(),alive:()=>enemy.id===r.id&&enemy.active&&enemy.alive})
     r.update=dt=>{
@@ -149,11 +153,12 @@ export function installChapter5Native(g,{combat,active}) {
     }
   }
   const onFire=e=>{if(e?.enemy?.type==='gull'&&owns(e.enemy)&&e.pos)combat.noise(e.enemy,e.pos)}
+  const unbindCancellation=bindRobotCancellation(g,(actor,id)=>claims.get(actor)?.has(id))
   g.events.on('enemy:fire',onFire)
   return {register,unregister,clearOwned,silenceOwned,
     snapshot:()=>({owned:[...owned].map(([enemy,r])=>({id:r.id,currentId:enemy.id,type:enemy.type,alive:enemy.alive,targetId:r.targetId,los:r.los})),
       bolts:g.enemies.debug.bolts.filter(b=>b.on&&ownsBolt(b)).length,history:history.map(e=>({...e}))}),
-    dispose(){if(disposed)return;clearOwned();disposed=true;g.events.off('enemy:fire',onFire)
+    dispose(){if(disposed)return;clearOwned();disposed=true;unbindCancellation();g.events.off('enemy:fire',onFire)
       if(ctx.chapter5===hooks)ctx.chapter5=original.chapter5
       if(ctx.think===thinkWrapper)ctx.think=original.think;if(ctx.provoke===provokeWrapper)ctx.provoke=original.provoke;if(ctx.rally===rallyWrapper)ctx.rally=original.rally
       if(g.combat.enemyShot===shotWrapper)g.combat.enemyShot=original.shot;if(g.combat.explode===explodeWrapper)g.combat.explode=original.explode

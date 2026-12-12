@@ -421,7 +421,8 @@ export function installNarrative(g, equipment, { campaignM2 = false, campaignM3 
     }
     if (pendingHint && g.game.state === 'playing') {
       pendingHint = false
-      if (!equipment?.snapshot?.().hasFirearm) g.hud.message(hint, 6)
+      // The campaign already shows this objective on the HUD and map.
+      if (!campaignM2 && g.harborTips!==false && !equipment?.snapshot?.().hasFirearm) g.hud.message(hint, 6)
     }
     return result
   }

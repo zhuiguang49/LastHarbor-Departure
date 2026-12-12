@@ -23,6 +23,85 @@ export const CH5_AIR_SITES=Object.freeze([
 ].map(([x,y,z],i)=>Object.freeze({id:`air-${i}`,x,y,z})))
 export const inChapter5=p=>p.x>=CH5_BOUNDS.minX&&p.x<=CH5_BOUNDS.maxX&&p.z>=CH5_BOUNDS.minZ&&p.z<=CH5_BOUNDS.maxZ
 
+// The native nav grid has one cell per XZ column. The two Berth 7 walks
+// have both ground and an upper surface in the same column. Stay on their
+// centre lines, with a small offset past the crate on the eastern roof.
+// These are steering points only. The native capsule climbs each 20 cm
+// tread and supports the actor, including on descent.
+const walks=[
+  {id:'yard',foot:-2.8,dir:1,z:12.44,top:1.4,end:15.17,
+    line:[[-2.8,12.44],[1.1,12.44],[10.95,12.44],[13.2,12.76],[15.17,12.76]]},
+  {id:'warehouse',foot:-5.5,dir:-1,z:-23.15,top:-9.75,end:-15.36,
+    line:[[-5.5,-23.15],[-9.5,-23.15],[-15.36,-23.15]]},
+]
+function onWalk(p,actor=false){
+  for(const walk of walks){
+    const {dir,foot,z,top,end}=walk
+    const depth=(p.x-foot)*dir
+    if(depth<.01 || (p.x-end)*dir>.9)continue
+    if((p.x-top)*dir<0){
+      // Include the non-navigable strip immediately before the first tread.
+      if(Math.abs(p.z-z)<(actor ? .48 : .79)&&(p.y>.09||depth<1.12))return walk
+    }else if(p.y>=2.25){
+      if(walk.id==='yard'&&Math.abs(p.z-z)<1.49)return walk
+      if(walk.id==='warehouse'&&p.z>=-27.8&&p.z<=-22.4)return walk
+    }
+  }
+  return null
+}
+
+function stairRoute(g,ground,from,to){
+  const T=g.THREE
+  const a=onWalk(from,true),b=onWalk(to)
+  if(!a&&!b)return undefined
+  const atFoot=walk=>new T.Vector3(walk.foot,0,walk.z)
+  const path=[]
+  function follow(walk,start,end){
+    const {dir,line}=walk,sign=end>start?1:-1
+    const x=dir>0?Math.min(walk.end,end):Math.max(walk.end,end)
+    for(let n=0;n<line.length;n++){
+      const i=sign===dir?n:line.length-1-n,[px,pz]=line[i]
+      if((px-start)*sign>.025&&(x-px)*sign>.025)path.push(new T.Vector3(px,i===0?0:2.6,pz))
+    }
+    let z=walk.z
+    for(let i=1;i<line.length;i++){
+      const [u,v]=line[i-1],[s,t]=line[i]
+      if((x-s)*dir<=0){z=v+(t-v)*(x-u)/(s-u);break}
+    }
+    path.push(new T.Vector3(x,Math.min(2.6,Math.max(0,(x-walk.foot)*dir-.8)),z))
+  }
+  if(a===b){
+    follow(a,from.x,to.x)
+    return {kind:'berth7-stairs',path,groundStart:0,groundEnd:0}
+  }
+  if(a)follow(a,from.x,a.foot)
+  let start=a?atFoot(a):from
+  const end=b?atFoot(b):to
+  // The inflated grid splits the passage under the bridge. Physically
+  // verify a short step out of a blocked cell before using the ground mesh.
+  if(!a&&!g.physics.nav.isWalkable(start.x,start.z)){
+    let found=false
+    for(const [dx,dz] of [[-.35,0],[.35,0],[0,.35],[0,-.35]]){
+      const q=start.clone()
+      if(!g.physics.nav.isWalkable(q.x+dx,q.z+dz))continue
+      const result=g.physics.moveCapsule(q,new T.Vector3(dx,-.1,dz),1,.32,1.8,true)
+      if(!result.onGround||result.hitWall||!inChapter5(q)||Math.abs(q.y-start.y)>.09||
+        !g.physics.nav.isWalkable(q.x,q.z))continue
+      start=q;path.push(q);found=true;break
+    }
+    if(!found)return null
+  }
+  const groundStart=path.length
+  if(Math.hypot(start.x-end.x,start.z-end.z)>.025){
+    const approach=ground(start,end)
+    if(!approach)return null
+    path.push(...approach.path)
+  }
+  const groundEnd=path.length
+  if(b)follow(b,b.foot,to.x)
+  return {kind:'berth7-stairs',path,groundStart,groundEnd}
+}
+
 export function createChapter5Navigation(g) {
   const nav=g.physics.nav,stats={queries:0,rejected:0}
   function findPath(from,to){
@@ -38,7 +117,11 @@ export function createChapter5Navigation(g) {
     }
     return {path:Array.from(path,p=>p.clone()),kind:'native-berth7'}
   }
-  return {findPath,contains:inChapter5,snapshot:()=>({...stats}),dispose(){}}
+  function stairs(from,to){
+    if(!inChapter5(from)||!inChapter5(to))return undefined
+    return stairRoute(g,findPath,from,to)
+  }
+  return {findPath,stairs,onWalk,contains:inChapter5,snapshot:()=>({...stats}),dispose(){}}
 }
 
 export function createChapter5SpawnSelector(g,{actors,random,navigation}) {

@@ -30,27 +30,33 @@ export const CH2_SECTIONS = freezeData([
     bounds: { minX: -128, maxX: -69, minZ: -198, maxZ: -180 }, identity: 'overhead-bridge-blind-turns' },
 ])
 
-// Native end apertures are 2.30m wide; nav cells and inflation are both .5m.
-// Half-cell centres also allow a separate 1m/.55m clearance stress check.
+// R3 (guard_booth) uses 9 cm corner posts. Both open end frames receive
+// moving shutters. The aperture, interior, map bounds and physics share this
+// one footprint. The surrounding aisles remain wide enough to bypass it.
+export const CH2_BOOTH = freezeData({length:4,width:2.8,post:.09,floor:.172,top:2.5,shutter:.16})
+const length=CH2_BOOTH.length/2, halfWidth=CH2_BOOTH.width/2-CH2_BOOTH.post
+const {floor,top,shutter}=CH2_BOOTH
 export const CH2_SAFE_ZONES = freezeData([
   { id: 'ch2.safe.a', name: '维修值班室', shellId: 'safe-a', x: -120.5, z: -267, yaw: Math.PI / 2 },
   { id: 'ch2.safe.b', name: '货运调度站', shellId: 'safe-b', x: -120.5, z: -201, yaw: Math.PI / 2 },
   { id: 'ch2.safe.c', name: '六号入口隔离室', shellId: 'safe-c', x: -65, z: -190.5, yaw: 0 },
-].map(zone => ({ ...zone, position: { x: zone.x, y: .172, z: zone.z },
-  bounds: Math.abs(zone.yaw) > 1 ?
-    { minX: zone.x - 1.1, maxX: zone.x + 1.1, minZ: zone.z - 2.9, maxZ: zone.z + 2.9 } :
-    { minX: zone.x - 2.9, maxX: zone.x + 2.9, minZ: zone.z - 1.1, maxZ: zone.z + 1.1 },
-  entrances: [-1,1].map(end => Math.abs(zone.yaw) > 1 ? {
-    id: `${zone.id}.${end<0?'south':'north'}`,
-    min: [zone.x-1.15,.172,zone.z+end*3.03-.04], max: [zone.x+1.15,2.5,zone.z+end*3.03+.04],
-    outside: {x:zone.x,y:0,z:zone.z+end*4.53}, inside: {x:zone.x,y:.172,z:zone.z+end*1.5},
-  } : {
-    id: `${zone.id}.${end<0?'west':'east'}`,
-    min: [zone.x+end*3.03-.04,.172,zone.z-1.15], max: [zone.x+end*3.03+.04,2.5,zone.z+1.15],
-    outside: {x:zone.x+end*4.53,y:0,z:zone.z}, inside: {x:zone.x+end*1.5,y:.172,z:zone.z},
-  }),
-  // Physical shell/parked doors only; protection and checkpoint logic are B2.
-  stage: 'shell-only', spawnAllowed: false,
+].map(zone => {
+  const axis=zone.yaw?'z':'x',depth=length-shutter/2
+  const dx=axis==='z'?halfWidth:depth, dz=axis==='z'?depth:halfWidth
+  const point=(offset,y,cross=0)=>axis==='z'?{x:zone.x+cross,y,z:zone.z+offset}:{x:zone.x+offset,y,z:zone.z+cross}
+  return {...zone,position:point(0,floor),
+    bounds:{minX:zone.x-dx,maxX:zone.x+dx,minZ:zone.z-dz,maxZ:zone.z+dz},
+    entrances:[-1,1].map(end=>{
+      const side=axis==='z'?(end<0?'south':'north'):(end<0?'west':'east')
+      const min=point(end*length-shutter/2,floor,-halfWidth),max=point(end*length+shutter/2,top,halfWidth)
+      return {id:`${zone.id}.${side}`,min:[min.x,floor,min.z],max:[max.x,top,max.z],
+        outside:point(end*(length+1.5),0),inside:point(end*(length-1.2),floor)}
+    }),stage:'guard-booth',spawnAllowed:false}
+}))
+
+export const CH2_BOOTHS = freezeData(CH2_SAFE_ZONES.map(zone=>({
+  id:zone.shellId, sectionId:zone.id, safeZoneId:zone.id, name:'guard_booth',
+  x:zone.x,y:0,z:zone.z,yaw:zone.yaw,roll:0,open:true,supportIds:['ground'],
 })))
 
 export const CH2_SPAWNS = freezeData([
@@ -107,9 +113,6 @@ for (const [id,sectionId,x,z,yaw] of [
   ['open-echo','ch2.s1',-96,-281.5,0],['open-maze','ch2.s2',-117.5,-238.5,Math.PI/2],
   ['open-exit','ch2.s3',-85.5,-192.5,0],
 ]) containers.push({id,sectionId,name:'container20',x,y:0,z,yaw,roll:0,variant:2,open:true,supportIds:['ground']})
-for (const zone of CH2_SAFE_ZONES) containers.push({ id:zone.shellId,sectionId:zone.id,name:'container20',
-  x:zone.x,y:0,z:zone.z,yaw:zone.yaw,roll:0,variant:0,open:true,safeZoneId:zone.id,supportIds:['ground'] })
-
 export const CH2_CONTAINERS = freezeData(containers)
 
 // Same Euler order as THREE.Euler(0,yaw,roll,'YXZ'): roll first, then yaw.
@@ -177,13 +180,27 @@ export function getChapter2Colliders() {
       }
     }
   }
+  for (const item of CH2_BOOTHS) {
+    const width=CH2_BOOTH.width/2
+    // The roof follows the native eaves and fascia. The four posts and panes
+    // leave both ends open. Dynamic shutter bodies are owned by safeRooms.
+    for(const [part,min,max] of [
+      ['floor',[-length,0,-width],[length,floor,width]],
+      ['roof',[-length-.18,top,-width-.2],[length+.18,top+.127,width+.2]],
+      ['side',[-length,0,-width],[length,top,-halfWidth]],
+      ['side',[-length,0,halfWidth],[length,top,width]],
+    ])result.push({id:`${item.id}:${part}:${result.length}`,boothId:item.id,part,
+      ...transformedBox(item,min,max),surface:'metal',tag:'campaign-ch2-shell'})
+  }
   return result
 }
 
 export function getChapter2Interiors() {
+  const booths=CH2_SAFE_ZONES.map(({shellId:id,bounds:b})=>({id,
+    min:[b.minX,floor,b.minZ],max:[b.maxX,top,b.maxZ]}))
   return CH2_CONTAINERS.filter(item=>item.open && !item.roll && Math.abs(Math.sin(2*item.yaw))<1e-8)
     .map(item=>({id:item.id,...transformedBox(item,[-(item.name==='container40'?12.19:6.06)/2+.08,.172,-W/2+.07],
-      [(item.name==='container40'?12.19:6.06)/2-.08,H-.09,W/2-.07])}))
+      [(item.name==='container40'?12.19:6.06)/2-.08,H-.09,W/2-.07])})).concat(booths)
 }
 
 // B0 anchors above are immutable. Only the supplemental traversal/props below
@@ -252,5 +269,5 @@ export const CH2_CHICANES=freezeData([
 
 export const CH2 = freezeData({stage:'M2-B0.5',sectorId:'blackbox-yard',bounds:{minX:-160,maxX:-60,minZ:-300,maxZ:-180},
   links:[{id:'five-to-yard',x:-60,minZ:-291,maxZ:-279},{id:'yard-to-six',x:-60,minZ:-196,maxZ:-184}],
-  routes:CH2_ROUTES,traversalRoutes:CH2_TRAVERSAL_ROUTES,obstacles:CH2_OBSTACLES,chicanes:CH2_CHICANES,sections:CH2_SECTIONS,safeZones:CH2_SAFE_ZONES,spawns:CH2_SPAWNS,containers:CH2_CONTAINERS,
+  routes:CH2_ROUTES,traversalRoutes:CH2_TRAVERSAL_ROUTES,obstacles:CH2_OBSTACLES,chicanes:CH2_CHICANES,sections:CH2_SECTIONS,safeZones:CH2_SAFE_ZONES,booths:CH2_BOOTHS,spawns:CH2_SPAWNS,containers:CH2_CONTAINERS,
   playerRadius:.32,navRadius:.5,navCell:.5,containerHeight:H,containerWidth:W})

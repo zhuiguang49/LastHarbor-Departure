@@ -5,5 +5,5 @@ export const SNIPER_CONFIG = Object.freeze({
   actorHP:200, playerRadius:.32,
   damage:40, aimSeconds:.75, trackingSeconds:.55, fireInterval:3, fireMode:'single-shot',
   searchSeconds:.6, worldEpsilon:1e-4,
-  hitRecoverySeconds:.96, warningAimSeconds:.35, scopeGlintSeconds:.2, muzzleFlashSeconds:.055,
+  warningAimSeconds:.35, scopeGlintSeconds:.2, muzzleFlashSeconds:.055,
 })

@@ -282,8 +282,8 @@
     },
     {
       "path": "last-harbor-night/index.html",
-      "bytes": 1445395,
-      "sha256": "34527ac4fb18c37b71bc19dc4fd25a6f61879128b2c2756af234a33021bb53e7"
+      "bytes": 1448457,
+      "sha256": "50a2710c9eab64e1544ad40844db666747439b6cfdbbbf5c3956efb87617f51e"
     },
     {
       "path": "local/aftermath-casualties.mjs",
@@ -297,8 +297,8 @@
     },
     {
       "path": "local/aftermath-props.mjs",
-      "bytes": 11095,
-      "sha256": "54595ded728eb2448867e7e4cf68dedf588523fe5c13090b1cc37a5e019bfaa8"
+      "bytes": 11194,
+      "sha256": "631cebd4514a347271507d3106c4c575c56201e3a41a1879d0f73405c1b79338"
     },
     {
       "path": "local/aftermath-robots.mjs",
@@ -307,8 +307,8 @@
     },
     {
       "path": "local/aftermath-signage.mjs",
-      "bytes": 8455,
-      "sha256": "e2eae4735aacb402f0bec6e2d7b2bcf44774326e0b69ae38da4f2efde0718faa"
+      "bytes": 8649,
+      "sha256": "4622ad2793663b6024c3d9bdae3b9b08a6656b93bb96c10ccc05266cce35d449"
     },
     {
       "path": "local/aftermath.mjs",
@@ -342,33 +342,38 @@
     },
     {
       "path": "local/campaign-ch2-director.mjs",
-      "bytes": 24182,
-      "sha256": "16e5a71856148e1a39d6399c01d910660394b510b029d3b7420205c66effff3c"
+      "bytes": 31160,
+      "sha256": "5debfe6a4b3ff22bd3601ccf7aabd2d4d6d7f0f7527e085b4f54d696dbdb3f24"
+    },
+    {
+      "path": "local/campaign-ch2-encounters.mjs",
+      "bytes": 2600,
+      "sha256": "6bec19ef7d7fb55fa45226234802a7c873131852922854d551d710656e0c7d95"
     },
     {
       "path": "local/campaign-ch2-environment.mjs",
-      "bytes": 13269,
-      "sha256": "0721ebb8eea8d22c77a5ad34d03ad70aaf1ef745268c24b52ba5681043f959d7"
+      "bytes": 15270,
+      "sha256": "1bd499a307d5cdb94784697c6faf4c605f7174552309da7ec76152beb9ce42e8"
     },
     {
       "path": "local/campaign-ch2-hints.mjs",
-      "bytes": 3037,
-      "sha256": "780a1cf27ddc382f454f29d2257b85182c3742cddf55d6e1e32b4595b5ec25fa"
+      "bytes": 2930,
+      "sha256": "ed6c2fac1c42c52744e08326503626bb5c683b4791a29837ab1516f1bb26b43b"
     },
     {
       "path": "local/campaign-ch2-infected.mjs",
-      "bytes": 24297,
-      "sha256": "6510fbc4129e7acbbd15c337168b41ea403b5b35eec2bae07ee5ef99bb32d4d6"
+      "bytes": 30087,
+      "sha256": "7b48d42dfc622670ac7c9314e3a87c2c09edb5782240bccf5ac667a809e45c1b"
     },
     {
       "path": "local/campaign-ch2-layout.mjs",
-      "bytes": 17114,
-      "sha256": "4d1af065bc25e0c47f5bac76a15c458d22b853d1a3f817f5d7851ca25c64dc56"
+      "bytes": 18089,
+      "sha256": "2ae070809ef6d47de9b215cfbad8a48b17ffd1ceeb84b6b95074d27ee3d3964c"
     },
     {
       "path": "local/campaign-ch2-navigation.mjs",
-      "bytes": 6005,
-      "sha256": "f330b0c5d6cb089a9756cc970c872b9bcad88eda538e3e61b7e30b5f27d9407d"
+      "bytes": 10048,
+      "sha256": "9ff02651806217e3af6e38864ab04819870f9f1483321f442815466e9edaf1a9"
     },
     {
       "path": "local/campaign-ch2-obstacles.mjs",
@@ -377,8 +382,8 @@
     },
     {
       "path": "local/campaign-ch2-safe-rooms.mjs",
-      "bytes": 15021,
-      "sha256": "7837c1fae05350fe00062350c98f8998e77e09487fc8051a7796c5734d32e3a8"
+      "bytes": 17767,
+      "sha256": "5207323246eb9526c3245764fbac21fbda56e3b496c1d8dd9352ea67121108c5"
     },
     {
       "path": "local/campaign-ch3-ammo.mjs",
@@ -392,8 +397,8 @@
     },
     {
       "path": "local/campaign-ch3-clearance-config.mjs",
-      "bytes": 747,
-      "sha256": "46431d8a010af2f8020a6b65f05daa010a868a901d5581b8556f70f789621dd5"
+      "bytes": 724,
+      "sha256": "6d648cc10a52f525be5a08a04c88ae81ced74a31428f5746b59b7458ea7928d2"
     },
     {
       "path": "local/campaign-ch3-clearance-effects.mjs",
@@ -407,8 +412,8 @@
     },
     {
       "path": "local/campaign-ch3-clearance.mjs",
-      "bytes": 25763,
-      "sha256": "f228627fea200c7199909704b46af9f8d9c50ef43c511806253bd0ede9cb3453"
+      "bytes": 25742,
+      "sha256": "842c2f80249eb15870614def555f43b3219389690ed66b2b3968a9cc249b5a9e"
     },
     {
       "path": "local/campaign-ch3-conversation.mjs",
@@ -437,8 +442,8 @@
     },
     {
       "path": "local/campaign-ch3-personnel-visual.mjs",
-      "bytes": 20602,
-      "sha256": "01da3f2d54e48610f5da0eb992af9cf6df1e52b35a2ce646b23e5c6ff12ccfba"
+      "bytes": 20519,
+      "sha256": "c28eac26eace098c732f00319fa39ab7aa7df55af618e27f6b2056a53135047d"
     },
     {
       "path": "local/campaign-ch3-rescue.mjs",
@@ -447,13 +452,13 @@
     },
     {
       "path": "local/campaign-ch3-runtime.mjs",
-      "bytes": 14910,
-      "sha256": "a778fa5094383df0e257ac391052ecb6eb1295520f826b529cc51257aa8db08e"
+      "bytes": 14986,
+      "sha256": "3f81dfed169b0504b76eaef9135f93cf591786569d9368028747c78bebde17bd"
     },
     {
       "path": "local/campaign-ch3-sniper-config.mjs",
-      "bytes": 540,
-      "sha256": "9f2ce674e5af8a6c88ed11997dc4ca3f6eb8ae51c83254b469d2e03b6cc71ea8"
+      "bytes": 516,
+      "sha256": "9c7e84cbd4bb190c318962265f304141fedb65dc9b2317e7ae4fe83d272720a3"
     },
     {
       "path": "local/campaign-ch3-sniper-core.mjs",
@@ -467,23 +472,23 @@
     },
     {
       "path": "local/campaign-ch3-sniper-perception.mjs",
-      "bytes": 2088,
-      "sha256": "86c448292c9f048a7da43f60bb4077d324f149efa39f1d36c2462ff0da6064e3"
+      "bytes": 2341,
+      "sha256": "2f903d707383e03c675a692d5feaee776e51e78899b5833d3cb1e8040c1c9842"
     },
     {
       "path": "local/campaign-ch3-sniper-visual.mjs",
-      "bytes": 17052,
-      "sha256": "c292782e0ae547df920689debc3667fe903f7c25ddad5021cab494a9a156f8fe"
+      "bytes": 17115,
+      "sha256": "a3cb14ff207b105062a6205d1455040c83ac942b22e941f94614030e257809a7"
     },
     {
       "path": "local/campaign-ch3-sniper.mjs",
-      "bytes": 6789,
-      "sha256": "96023449ae9a01806f176fee25faa8c4fab91d605b9c6bdc353a34a580570247"
+      "bytes": 7067,
+      "sha256": "cd3ae666d71b9b625eda7f95cdd931f1e8c90fe4be61a613861602b3dd99f314"
     },
     {
       "path": "local/campaign-ch4-ammo.mjs",
-      "bytes": 3597,
-      "sha256": "2b30838f31acb741e2a1b64192a3036909698f9fb859f5223dd37d491ebde81a"
+      "bytes": 3695,
+      "sha256": "7ef8bb57bf782753878ccae102697fdab80e1aad34546263bf4394b36742b850"
     },
     {
       "path": "local/campaign-ch4-assets.mjs",
@@ -532,13 +537,13 @@
     },
     {
       "path": "local/campaign-ch4-reinforcements.mjs",
-      "bytes": 7812,
-      "sha256": "660ec1a4fc0df23375d34e718c369421dc160e845680ca968a57b663d9bc5fe5"
+      "bytes": 7991,
+      "sha256": "2d916db0fbe841e8f7d6928a55ec38026a72891ad062b82caf929d2769c57879"
     },
     {
       "path": "local/campaign-ch4-runtime.mjs",
-      "bytes": 8013,
-      "sha256": "c2007ce7440ea3e67e8ed7a468fda4ea596b5e010270d23f73658b2a2ef645bb"
+      "bytes": 8156,
+      "sha256": "044bcc40b78131cd71e9549a5d27e7f94f7d200ce776847cc0606e2e4edcdf1a"
     },
     {
       "path": "local/campaign-ch5-ammo.mjs",
@@ -552,8 +557,8 @@
     },
     {
       "path": "local/campaign-ch5-combat.mjs",
-      "bytes": 13023,
-      "sha256": "25ee63dd378fd67de58e0dd63a1e0ecbb0f9cf2dfaa1c09998f11f1a55ac7a9e"
+      "bytes": 14706,
+      "sha256": "333a8a47c28fbec2a5bcf8275d1b0e7acc4ffd717c32e6d3ed9ae434f5654a0e"
     },
     {
       "path": "local/campaign-ch5-departure-view.mjs",
@@ -577,8 +582,8 @@
     },
     {
       "path": "local/campaign-ch5-facilities.mjs",
-      "bytes": 5180,
-      "sha256": "5703deac84582d16c6f3935c34d89b553d62bbf01258f60742166df3b5e249ec"
+      "bytes": 5278,
+      "sha256": "f4d1c33297c11b30aa230a33ae6be99fd58f500945ec46d9c7bbfba2da39521c"
     },
     {
       "path": "local/campaign-ch5-fuel.mjs",
@@ -587,13 +592,13 @@
     },
     {
       "path": "local/campaign-ch5-infected.mjs",
-      "bytes": 3666,
-      "sha256": "dacaa6bfdc62ea47eb71d52cd95dd15c5f1f2df64e5b5a178bd6b7fc078d6e4e"
+      "bytes": 3716,
+      "sha256": "b361e0315ed8a405ddc688f68e9fedf4367283a5f154afa68bd69a8d839f972d"
     },
     {
       "path": "local/campaign-ch5-native.mjs",
-      "bytes": 10004,
-      "sha256": "3da5ad8871a00ef86017120634a205712a2cca09e85439a4e524399f5e9b7ca9"
+      "bytes": 10495,
+      "sha256": "767d1996eab467fde73be8bd6c0f2309fd37c02fcbd3696686694580b9acc1b3"
     },
     {
       "path": "local/campaign-ch5-population.mjs",
@@ -602,18 +607,18 @@
     },
     {
       "path": "local/campaign-ch5-repair-asset.mjs",
-      "bytes": 4528,
-      "sha256": "30972f62217b34f6454741dd288ee51b20e1920abf2d4da9666fc3414caf5796"
+      "bytes": 6066,
+      "sha256": "7b3fe89fdfdfa81693b5501629ab84bae0aceeabe11596289f37abf2c62bf2ff"
     },
     {
       "path": "local/campaign-ch5-runtime.mjs",
-      "bytes": 8980,
-      "sha256": "6e6aede296c45950c42992e0228e8aeb94a66b69eeaac18e0825d5d8d6697b2f"
+      "bytes": 9114,
+      "sha256": "7614bf8c4f90e12cbf0d20f2d590c0afae66e88d65ce2428014542b91ed5be8d"
     },
     {
       "path": "local/campaign-ch5-spawns.mjs",
-      "bytes": 4940,
-      "sha256": "b465053834f163786aec62bf914ac8e9caa56aa43f22de835fa08583ed204fa1"
+      "bytes": 8194,
+      "sha256": "7cb8344712f67339544ac44f2de4f60e71623c6fe8521057ce52f23bba5a4874"
     },
     {
       "path": "local/campaign-ch5-warehouse.mjs",
@@ -632,28 +637,58 @@
     },
     {
       "path": "local/campaign-guard.mjs",
-      "bytes": 12065,
-      "sha256": "1097641dcad80ad3d577271006bb7d7d877c03d29db1a542e947e25e7bf75bc5"
+      "bytes": 12240,
+      "sha256": "81c0d86c7306e31e7ba94a0699dea2c37a66e7b2e8218637215e9dc71f325261"
     },
     {
       "path": "local/campaign-layout.mjs",
-      "bytes": 9211,
-      "sha256": "e3f21a79c2ef88e8740435c014549efbbc7d81db2a67300cbd152bf0609ab98c"
+      "bytes": 9439,
+      "sha256": "b515be57373fc22501d6f47ac656c99b552dd3e4eda4c5bd63ddca401e7491a4"
+    },
+    {
+      "path": "local/campaign-loading.mjs",
+      "bytes": 5116,
+      "sha256": "1be0d32b881ad70f27530b6c2beb029ec261ec41fbba0c764d4d168db1aad53b"
     },
     {
       "path": "local/campaign-m1.mjs",
-      "bytes": 7590,
-      "sha256": "a31cff7b6e8e5c00d9e1cf672d88530a0342ca4feb3960fed38387116ff41d78"
+      "bytes": 8568,
+      "sha256": "1925526e4bc9d0c2918e5745d5cf8b43f118c730c4f62e2c1f06b1c29e2e03cc"
     },
     {
       "path": "local/campaign-m2.mjs",
-      "bytes": 35274,
-      "sha256": "6709a8e119c563575dad6a9061ee27b5f8541464732b864d0a32a5e3d3dd204c"
+      "bytes": 37019,
+      "sha256": "29550b02080f619c5f3454cec827c4b7a4ccdff322ccc13883d694f270c77175"
+    },
+    {
+      "path": "local/campaign-map-chart.mjs",
+      "bytes": 12473,
+      "sha256": "30ec2bdb1d65a6a76edce4eb6e6aaca656c7fe317e9bb4c5bad7006a6cb336ad"
+    },
+    {
+      "path": "local/campaign-map-routing.mjs",
+      "bytes": 8061,
+      "sha256": "efd19b0707d291095f28f0a535f2b763092659d3e79f8de6e6552ee916f5159b"
+    },
+    {
+      "path": "local/campaign-map-ui.mjs",
+      "bytes": 9062,
+      "sha256": "047a3ab549d8561e8763426afbab96a67dc03de308ea05855757c274f6fc63d8"
+    },
+    {
+      "path": "local/campaign-map.mjs",
+      "bytes": 9956,
+      "sha256": "db77bc39e39e612ae87a7d32f6e818abfe26da05b445f8c42ca7882990122ec5"
+    },
+    {
+      "path": "local/campaign-objectives.mjs",
+      "bytes": 14548,
+      "sha256": "c35e31b4edf018cdc8f9a9a7e87453425134401c710ce8a214b5fdfc0db4fcaf"
     },
     {
       "path": "local/campaign-patrols.mjs",
-      "bytes": 11138,
-      "sha256": "545fea5d79b71243a159a8abe71f0ef4259cf77a4a29759d06544bbe70bc8210"
+      "bytes": 11294,
+      "sha256": "c426f1fc4a9e93053ae7326ab38f33cfd532a024c3f1d4813d11920fae022daf"
     },
     {
       "path": "local/campaign-pickup-asset.mjs",
@@ -666,14 +701,24 @@
       "sha256": "dec2e46da3f69b6897757590d3777b5a694fef3e47d26f28fd0a5ec903739da8"
     },
     {
+      "path": "local/campaign-robot-pause.mjs",
+      "bytes": 1626,
+      "sha256": "8291dfd6e43666b57956bae43c294b13d46e35b3b1b1132b49dcf1834c9e70da"
+    },
+    {
+      "path": "local/campaign-save.mjs",
+      "bytes": 4634,
+      "sha256": "f64812b94be913d381a2a2cb3d86a4fc4e76d56532dab51eabb686cd68ee7779"
+    },
+    {
       "path": "local/campaign-sectors.mjs",
       "bytes": 27798,
       "sha256": "935f16d6d0893f86897f7d798b2683f4491029fbe06fc95efa98c9eca176dca3"
     },
     {
       "path": "local/campaign-state.mjs",
-      "bytes": 14483,
-      "sha256": "674137e98ef24d7220cc1b85b261009e2fd8b7271e55cb9f1852394a9b1fa54a"
+      "bytes": 14817,
+      "sha256": "658b4f9e46dd3fd944a00879d678ba8a93c1cb538b5767345cd99855419580c7"
     },
     {
       "path": "local/campaign-supplies.mjs",
@@ -712,13 +757,48 @@
     },
     {
       "path": "local/character-native-target.mjs",
-      "bytes": 8231,
-      "sha256": "d7cf3302763a0e57910f31e95f6a662f6ea89f5a73ae13d567123323aad59213"
+      "bytes": 9306,
+      "sha256": "9e3a4571cd0d9fef1ff05fd8783076570875561cdce6b6f3448234daf60390d3"
+    },
+    {
+      "path": "local/character-ray-bounds.mjs",
+      "bytes": 2318,
+      "sha256": "3bbc7d176cde6bca21ae112b441b910fdfb457d562749dfeb39dde3d9f771980"
     },
     {
       "path": "local/equipment.mjs",
       "bytes": 17367,
       "sha256": "ef1fa50761101db6f595ae30860bfda110dce23976c4d6a781274bc3c4d6e073"
+    },
+    {
+      "path": "local/graphics-presets.mjs",
+      "bytes": 4398,
+      "sha256": "b91bc7daaa66983ec4a1f842df4b9dd0def2b2aeebbc3b9ee8bf122c73c97301"
+    },
+    {
+      "path": "local/graphics.mjs",
+      "bytes": 19091,
+      "sha256": "9cbd55bae395dd033385acc6fe06043448f9e7b5f8dc4c811ea95ac59151db2f"
+    },
+    {
+      "path": "local/i18n-campaign.mjs",
+      "bytes": 22807,
+      "sha256": "03cc1baf75834465b3183d58ac01a49b24b92bd20174657eff079371e4d32a76"
+    },
+    {
+      "path": "local/i18n-story.mjs",
+      "bytes": 29160,
+      "sha256": "48869d0b7a362bbd88a72efbd19ae78fa6420af70d86aa234f2619d4fe693c70"
+    },
+    {
+      "path": "local/i18n-ui.mjs",
+      "bytes": 16578,
+      "sha256": "fdedc4477744141e2653d6997cd389d53fcbd79145e0d741c4ceba0fcdc39ed0"
+    },
+    {
+      "path": "local/i18n.mjs",
+      "bytes": 14502,
+      "sha256": "1faeacd00c9e4655f78b71b33a473ce9284a88fe6b523f21e58c65874844013c"
     },
     {
       "path": "local/infrastructure-state.mjs",
@@ -747,18 +827,38 @@
     },
     {
       "path": "local/night.mjs",
-      "bytes": 12354,
-      "sha256": "fca04c835e5ab23fc56831978eba65e0b69683e859c68fc618d83a7947187d98"
+      "bytes": 12349,
+      "sha256": "630090d0e186247da1e5063c52adc21ef0e48d0d1e7e18a8568cfff2e22b5b26"
     },
     {
       "path": "local/opening-narrative.mjs",
-      "bytes": 26863,
-      "sha256": "58f6578f3c1a139741b61d39a536610bb3459b21da67aed168d61918d320224e"
+      "bytes": 26973,
+      "sha256": "6ffaff269d2426ac3e81116195b6207eba50726573b99d9d8cc156afea3a07fa"
+    },
+    {
+      "path": "local/performance-metrics.mjs",
+      "bytes": 5851,
+      "sha256": "608c4ca6394141a14cae22d8288d6b606f464ac484a1de7ed6c6b1fa11388cb6"
+    },
+    {
+      "path": "local/performance-spatial.mjs",
+      "bytes": 3391,
+      "sha256": "87bc70c5b9bbc86514a6d2c23ab5e5d0bab2f5912ca6728e0a9af23f9a0ae687"
     },
     {
       "path": "local/pistol.mjs",
       "bytes": 19569,
       "sha256": "ef6a2044bf8f5b252abe4355875bce1088fb7178c7f708073ae9548ea508183b"
+    },
+    {
+      "path": "local/player-interface.mjs",
+      "bytes": 12144,
+      "sha256": "25836e64f2a8e1a9d821ad986ce80ffa29ef6e3fb32072348569999c20111125"
+    },
+    {
+      "path": "local/player-settings.mjs",
+      "bytes": 1863,
+      "sha256": "a8c14a513ed6f90beeb7996ac6898b9af153e629b70c805ea8402512f7a598c4"
     },
     {
       "path": "local/power-lighting.mjs",
@@ -1030,12 +1130,12 @@
     {
       "path": "package-lock.json",
       "bytes": 2151,
-      "sha256": "684ed3c63746814ce7f3e3c64b400b73302c91ecf3b03192d62a96e10de22345"
+      "sha256": "b643f3944230461db67dcd7fe35bdb703bd23a3f156be9a6da3c7554218c1826"
     },
     {
       "path": "package.json",
-      "bytes": 1220,
-      "sha256": "dfe48a8b37bea2c8220c25559776c4a4ccc08849f3ca58f51ee894ec81f326bb"
+      "bytes": 1275,
+      "sha256": "e79e43486e05376c27379d7b5f7f04a2c9536825e559eb5260a949984455c0e0"
     },
     {
       "path": "scripts/harbor/aftermath-casualties.mjs",
@@ -1049,8 +1149,8 @@
     },
     {
       "path": "scripts/harbor/aftermath-props.mjs",
-      "bytes": 11095,
-      "sha256": "54595ded728eb2448867e7e4cf68dedf588523fe5c13090b1cc37a5e019bfaa8"
+      "bytes": 11194,
+      "sha256": "631cebd4514a347271507d3106c4c575c56201e3a41a1879d0f73405c1b79338"
     },
     {
       "path": "scripts/harbor/aftermath-robots.mjs",
@@ -1059,8 +1159,8 @@
     },
     {
       "path": "scripts/harbor/aftermath-signage.mjs",
-      "bytes": 8455,
-      "sha256": "e2eae4735aacb402f0bec6e2d7b2bcf44774326e0b69ae38da4f2efde0718faa"
+      "bytes": 8649,
+      "sha256": "4622ad2793663b6024c3d9bdae3b9b08a6656b93bb96c10ccc05266cce35d449"
     },
     {
       "path": "scripts/harbor/aftermath.mjs",
@@ -1069,8 +1169,8 @@
     },
     {
       "path": "scripts/harbor/build-night.mjs",
-      "bytes": 30227,
-      "sha256": "abfa48dfa6d636b57fdf1527835f67e2610e530a31d78ed456e716f360f6c29f"
+      "bytes": 31880,
+      "sha256": "1051772d8e2aedb23515abf2f340a12e8a493eb07b36ad9ae7cdbde10e2f6903"
     },
     {
       "path": "scripts/harbor/campaign-berth5.mjs",
@@ -1088,6 +1188,11 @@
       "sha256": "a1ab4467fe23febfb0e87db88006f32bb719aa5108aa71a753c383382d56d66b"
     },
     {
+      "path": "scripts/harbor/campaign-ch2-booth-adapter.mjs",
+      "bytes": 1247,
+      "sha256": "3ff458f9b6a62b1b45dd236ee55beb39f291c3f8df50dda778f0387268791307"
+    },
+    {
       "path": "scripts/harbor/campaign-ch2-deployment.mjs",
       "bytes": 2223,
       "sha256": "8851fd7898ae3256c4540d66e1722578a12e011355672be55f599e2ce3dbe452"
@@ -1099,33 +1204,38 @@
     },
     {
       "path": "scripts/harbor/campaign-ch2-director.mjs",
-      "bytes": 24182,
-      "sha256": "16e5a71856148e1a39d6399c01d910660394b510b029d3b7420205c66effff3c"
+      "bytes": 31160,
+      "sha256": "5debfe6a4b3ff22bd3601ccf7aabd2d4d6d7f0f7527e085b4f54d696dbdb3f24"
+    },
+    {
+      "path": "scripts/harbor/campaign-ch2-encounters.mjs",
+      "bytes": 2600,
+      "sha256": "6bec19ef7d7fb55fa45226234802a7c873131852922854d551d710656e0c7d95"
     },
     {
       "path": "scripts/harbor/campaign-ch2-environment.mjs",
-      "bytes": 13269,
-      "sha256": "0721ebb8eea8d22c77a5ad34d03ad70aaf1ef745268c24b52ba5681043f959d7"
+      "bytes": 15270,
+      "sha256": "1bd499a307d5cdb94784697c6faf4c605f7174552309da7ec76152beb9ce42e8"
     },
     {
       "path": "scripts/harbor/campaign-ch2-hints.mjs",
-      "bytes": 3037,
-      "sha256": "780a1cf27ddc382f454f29d2257b85182c3742cddf55d6e1e32b4595b5ec25fa"
+      "bytes": 2930,
+      "sha256": "ed6c2fac1c42c52744e08326503626bb5c683b4791a29837ab1516f1bb26b43b"
     },
     {
       "path": "scripts/harbor/campaign-ch2-infected.mjs",
-      "bytes": 24297,
-      "sha256": "6510fbc4129e7acbbd15c337168b41ea403b5b35eec2bae07ee5ef99bb32d4d6"
+      "bytes": 30087,
+      "sha256": "7b48d42dfc622670ac7c9314e3a87c2c09edb5782240bccf5ac667a809e45c1b"
     },
     {
       "path": "scripts/harbor/campaign-ch2-layout.mjs",
-      "bytes": 17114,
-      "sha256": "4d1af065bc25e0c47f5bac76a15c458d22b853d1a3f817f5d7851ca25c64dc56"
+      "bytes": 18089,
+      "sha256": "2ae070809ef6d47de9b215cfbad8a48b17ffd1ceeb84b6b95074d27ee3d3964c"
     },
     {
       "path": "scripts/harbor/campaign-ch2-navigation.mjs",
-      "bytes": 6005,
-      "sha256": "f330b0c5d6cb089a9756cc970c872b9bcad88eda538e3e61b7e30b5f27d9407d"
+      "bytes": 10048,
+      "sha256": "9ff02651806217e3af6e38864ab04819870f9f1483321f442815466e9edaf1a9"
     },
     {
       "path": "scripts/harbor/campaign-ch2-obstacles.mjs",
@@ -1134,8 +1244,8 @@
     },
     {
       "path": "scripts/harbor/campaign-ch2-safe-rooms.mjs",
-      "bytes": 15021,
-      "sha256": "7837c1fae05350fe00062350c98f8998e77e09487fc8051a7796c5734d32e3a8"
+      "bytes": 17767,
+      "sha256": "5207323246eb9526c3245764fbac21fbda56e3b496c1d8dd9352ea67121108c5"
     },
     {
       "path": "scripts/harbor/campaign-ch3-ammo.mjs",
@@ -1149,8 +1259,8 @@
     },
     {
       "path": "scripts/harbor/campaign-ch3-clearance-config.mjs",
-      "bytes": 747,
-      "sha256": "46431d8a010af2f8020a6b65f05daa010a868a901d5581b8556f70f789621dd5"
+      "bytes": 724,
+      "sha256": "6d648cc10a52f525be5a08a04c88ae81ced74a31428f5746b59b7458ea7928d2"
     },
     {
       "path": "scripts/harbor/campaign-ch3-clearance-effects.mjs",
@@ -1164,8 +1274,8 @@
     },
     {
       "path": "scripts/harbor/campaign-ch3-clearance.mjs",
-      "bytes": 25763,
-      "sha256": "f228627fea200c7199909704b46af9f8d9c50ef43c511806253bd0ede9cb3453"
+      "bytes": 25742,
+      "sha256": "842c2f80249eb15870614def555f43b3219389690ed66b2b3968a9cc249b5a9e"
     },
     {
       "path": "scripts/harbor/campaign-ch3-conversation.mjs",
@@ -1194,8 +1304,8 @@
     },
     {
       "path": "scripts/harbor/campaign-ch3-personnel-visual.mjs",
-      "bytes": 20612,
-      "sha256": "ce5a4b330a20c308e49cc3a400a5000710277c53760e18c033005d57ec516dd9"
+      "bytes": 20529,
+      "sha256": "c463bd9064d830a70b5b1185a095de7196d6cbd73d5c08e54e3d9d07863f0860"
     },
     {
       "path": "scripts/harbor/campaign-ch3-rescue.mjs",
@@ -1204,13 +1314,13 @@
     },
     {
       "path": "scripts/harbor/campaign-ch3-runtime.mjs",
-      "bytes": 14910,
-      "sha256": "a778fa5094383df0e257ac391052ecb6eb1295520f826b529cc51257aa8db08e"
+      "bytes": 14986,
+      "sha256": "3f81dfed169b0504b76eaef9135f93cf591786569d9368028747c78bebde17bd"
     },
     {
       "path": "scripts/harbor/campaign-ch3-sniper-config.mjs",
-      "bytes": 540,
-      "sha256": "9f2ce674e5af8a6c88ed11997dc4ca3f6eb8ae51c83254b469d2e03b6cc71ea8"
+      "bytes": 516,
+      "sha256": "9c7e84cbd4bb190c318962265f304141fedb65dc9b2317e7ae4fe83d272720a3"
     },
     {
       "path": "scripts/harbor/campaign-ch3-sniper-core.mjs",
@@ -1224,23 +1334,23 @@
     },
     {
       "path": "scripts/harbor/campaign-ch3-sniper-perception.mjs",
-      "bytes": 2088,
-      "sha256": "86c448292c9f048a7da43f60bb4077d324f149efa39f1d36c2462ff0da6064e3"
+      "bytes": 2341,
+      "sha256": "2f903d707383e03c675a692d5feaee776e51e78899b5833d3cb1e8040c1c9842"
     },
     {
       "path": "scripts/harbor/campaign-ch3-sniper-visual.mjs",
-      "bytes": 17057,
-      "sha256": "b065bf4beeef2ea77ad1f3bfb6c416a6e010e7492aeff7d5cae086853c50ad21"
+      "bytes": 17120,
+      "sha256": "f68a4aa99d73383bd7c9ab7fac0b6cfa082912a85348342c7508f05669fef2b6"
     },
     {
       "path": "scripts/harbor/campaign-ch3-sniper.mjs",
-      "bytes": 6789,
-      "sha256": "96023449ae9a01806f176fee25faa8c4fab91d605b9c6bdc353a34a580570247"
+      "bytes": 7067,
+      "sha256": "cd3ae666d71b9b625eda7f95cdd931f1e8c90fe4be61a613861602b3dd99f314"
     },
     {
       "path": "scripts/harbor/campaign-ch4-ammo.mjs",
-      "bytes": 3597,
-      "sha256": "2b30838f31acb741e2a1b64192a3036909698f9fb859f5223dd37d491ebde81a"
+      "bytes": 3695,
+      "sha256": "7ef8bb57bf782753878ccae102697fdab80e1aad34546263bf4394b36742b850"
     },
     {
       "path": "scripts/harbor/campaign-ch4-assets.mjs",
@@ -1289,13 +1399,13 @@
     },
     {
       "path": "scripts/harbor/campaign-ch4-reinforcements.mjs",
-      "bytes": 7812,
-      "sha256": "660ec1a4fc0df23375d34e718c369421dc160e845680ca968a57b663d9bc5fe5"
+      "bytes": 7991,
+      "sha256": "2d916db0fbe841e8f7d6928a55ec38026a72891ad062b82caf929d2769c57879"
     },
     {
       "path": "scripts/harbor/campaign-ch4-runtime.mjs",
-      "bytes": 8013,
-      "sha256": "c2007ce7440ea3e67e8ed7a468fda4ea596b5e010270d23f73658b2a2ef645bb"
+      "bytes": 8156,
+      "sha256": "044bcc40b78131cd71e9549a5d27e7f94f7d200ce776847cc0606e2e4edcdf1a"
     },
     {
       "path": "scripts/harbor/campaign-ch5-ammo.mjs",
@@ -1309,8 +1419,8 @@
     },
     {
       "path": "scripts/harbor/campaign-ch5-combat.mjs",
-      "bytes": 13023,
-      "sha256": "25ee63dd378fd67de58e0dd63a1e0ecbb0f9cf2dfaa1c09998f11f1a55ac7a9e"
+      "bytes": 14706,
+      "sha256": "333a8a47c28fbec2a5bcf8275d1b0e7acc4ffd717c32e6d3ed9ae434f5654a0e"
     },
     {
       "path": "scripts/harbor/campaign-ch5-departure-view.mjs",
@@ -1334,8 +1444,8 @@
     },
     {
       "path": "scripts/harbor/campaign-ch5-facilities.mjs",
-      "bytes": 5180,
-      "sha256": "5703deac84582d16c6f3935c34d89b553d62bbf01258f60742166df3b5e249ec"
+      "bytes": 5278,
+      "sha256": "f4d1c33297c11b30aa230a33ae6be99fd58f500945ec46d9c7bbfba2da39521c"
     },
     {
       "path": "scripts/harbor/campaign-ch5-fuel.mjs",
@@ -1344,13 +1454,18 @@
     },
     {
       "path": "scripts/harbor/campaign-ch5-infected.mjs",
-      "bytes": 3666,
-      "sha256": "dacaa6bfdc62ea47eb71d52cd95dd15c5f1f2df64e5b5a178bd6b7fc078d6e4e"
+      "bytes": 3716,
+      "sha256": "b361e0315ed8a405ddc688f68e9fedf4367283a5f154afa68bd69a8d839f972d"
+    },
+    {
+      "path": "scripts/harbor/campaign-ch5-native-adapters.mjs",
+      "bytes": 2125,
+      "sha256": "423360208b5f99f79efce31e6c48d1c88ecb0516bef9ffc120e1684832fa9618"
     },
     {
       "path": "scripts/harbor/campaign-ch5-native.mjs",
-      "bytes": 10004,
-      "sha256": "3da5ad8871a00ef86017120634a205712a2cca09e85439a4e524399f5e9b7ca9"
+      "bytes": 10495,
+      "sha256": "767d1996eab467fde73be8bd6c0f2309fd37c02fcbd3696686694580b9acc1b3"
     },
     {
       "path": "scripts/harbor/campaign-ch5-population.mjs",
@@ -1359,18 +1474,18 @@
     },
     {
       "path": "scripts/harbor/campaign-ch5-repair-asset.mjs",
-      "bytes": 4528,
-      "sha256": "30972f62217b34f6454741dd288ee51b20e1920abf2d4da9666fc3414caf5796"
+      "bytes": 6066,
+      "sha256": "7b3fe89fdfdfa81693b5501629ab84bae0aceeabe11596289f37abf2c62bf2ff"
     },
     {
       "path": "scripts/harbor/campaign-ch5-runtime.mjs",
-      "bytes": 8980,
-      "sha256": "6e6aede296c45950c42992e0228e8aeb94a66b69eeaac18e0825d5d8d6697b2f"
+      "bytes": 9114,
+      "sha256": "7614bf8c4f90e12cbf0d20f2d590c0afae66e88d65ce2428014542b91ed5be8d"
     },
     {
       "path": "scripts/harbor/campaign-ch5-spawns.mjs",
-      "bytes": 4940,
-      "sha256": "b465053834f163786aec62bf914ac8e9caa56aa43f22de835fa08583ed204fa1"
+      "bytes": 8194,
+      "sha256": "7cb8344712f67339544ac44f2de4f60e71623c6fe8521057ce52f23bba5a4874"
     },
     {
       "path": "scripts/harbor/campaign-ch5-warehouse.mjs",
@@ -1389,28 +1504,58 @@
     },
     {
       "path": "scripts/harbor/campaign-guard.mjs",
-      "bytes": 12065,
-      "sha256": "1097641dcad80ad3d577271006bb7d7d877c03d29db1a542e947e25e7bf75bc5"
+      "bytes": 12240,
+      "sha256": "81c0d86c7306e31e7ba94a0699dea2c37a66e7b2e8218637215e9dc71f325261"
     },
     {
       "path": "scripts/harbor/campaign-layout.mjs",
-      "bytes": 9211,
-      "sha256": "e3f21a79c2ef88e8740435c014549efbbc7d81db2a67300cbd152bf0609ab98c"
+      "bytes": 9439,
+      "sha256": "b515be57373fc22501d6f47ac656c99b552dd3e4eda4c5bd63ddca401e7491a4"
+    },
+    {
+      "path": "scripts/harbor/campaign-loading.mjs",
+      "bytes": 5116,
+      "sha256": "1be0d32b881ad70f27530b6c2beb029ec261ec41fbba0c764d4d168db1aad53b"
     },
     {
       "path": "scripts/harbor/campaign-m1.mjs",
-      "bytes": 7590,
-      "sha256": "a31cff7b6e8e5c00d9e1cf672d88530a0342ca4feb3960fed38387116ff41d78"
+      "bytes": 8568,
+      "sha256": "1925526e4bc9d0c2918e5745d5cf8b43f118c730c4f62e2c1f06b1c29e2e03cc"
     },
     {
       "path": "scripts/harbor/campaign-m2.mjs",
-      "bytes": 35274,
-      "sha256": "6709a8e119c563575dad6a9061ee27b5f8541464732b864d0a32a5e3d3dd204c"
+      "bytes": 37019,
+      "sha256": "29550b02080f619c5f3454cec827c4b7a4ccdff322ccc13883d694f270c77175"
+    },
+    {
+      "path": "scripts/harbor/campaign-map-chart.mjs",
+      "bytes": 12473,
+      "sha256": "30ec2bdb1d65a6a76edce4eb6e6aaca656c7fe317e9bb4c5bad7006a6cb336ad"
+    },
+    {
+      "path": "scripts/harbor/campaign-map-routing.mjs",
+      "bytes": 8061,
+      "sha256": "efd19b0707d291095f28f0a535f2b763092659d3e79f8de6e6552ee916f5159b"
+    },
+    {
+      "path": "scripts/harbor/campaign-map-ui.mjs",
+      "bytes": 9062,
+      "sha256": "047a3ab549d8561e8763426afbab96a67dc03de308ea05855757c274f6fc63d8"
+    },
+    {
+      "path": "scripts/harbor/campaign-map.mjs",
+      "bytes": 9956,
+      "sha256": "db77bc39e39e612ae87a7d32f6e818abfe26da05b445f8c42ca7882990122ec5"
+    },
+    {
+      "path": "scripts/harbor/campaign-objectives.mjs",
+      "bytes": 14548,
+      "sha256": "c35e31b4edf018cdc8f9a9a7e87453425134401c710ce8a214b5fdfc0db4fcaf"
     },
     {
       "path": "scripts/harbor/campaign-patrols.mjs",
-      "bytes": 11138,
-      "sha256": "545fea5d79b71243a159a8abe71f0ef4259cf77a4a29759d06544bbe70bc8210"
+      "bytes": 11294,
+      "sha256": "c426f1fc4a9e93053ae7326ab38f33cfd532a024c3f1d4813d11920fae022daf"
     },
     {
       "path": "scripts/harbor/campaign-pickup-asset.mjs",
@@ -1423,14 +1568,24 @@
       "sha256": "dec2e46da3f69b6897757590d3777b5a694fef3e47d26f28fd0a5ec903739da8"
     },
     {
+      "path": "scripts/harbor/campaign-robot-pause.mjs",
+      "bytes": 1626,
+      "sha256": "8291dfd6e43666b57956bae43c294b13d46e35b3b1b1132b49dcf1834c9e70da"
+    },
+    {
+      "path": "scripts/harbor/campaign-save.mjs",
+      "bytes": 4634,
+      "sha256": "f64812b94be913d381a2a2cb3d86a4fc4e76d56532dab51eabb686cd68ee7779"
+    },
+    {
       "path": "scripts/harbor/campaign-sectors.mjs",
       "bytes": 27798,
       "sha256": "935f16d6d0893f86897f7d798b2683f4491029fbe06fc95efa98c9eca176dca3"
     },
     {
       "path": "scripts/harbor/campaign-state.mjs",
-      "bytes": 14483,
-      "sha256": "674137e98ef24d7220cc1b85b261009e2fd8b7271e55cb9f1852394a9b1fa54a"
+      "bytes": 14817,
+      "sha256": "658b4f9e46dd3fd944a00879d678ba8a93c1cb538b5767345cd99855419580c7"
     },
     {
       "path": "scripts/harbor/campaign-supplies.mjs",
@@ -1469,13 +1624,58 @@
     },
     {
       "path": "scripts/harbor/character-native-target.mjs",
-      "bytes": 8231,
-      "sha256": "d7cf3302763a0e57910f31e95f6a662f6ea89f5a73ae13d567123323aad59213"
+      "bytes": 9306,
+      "sha256": "9e3a4571cd0d9fef1ff05fd8783076570875561cdce6b6f3448234daf60390d3"
+    },
+    {
+      "path": "scripts/harbor/character-ray-bounds.mjs",
+      "bytes": 2318,
+      "sha256": "3bbc7d176cde6bca21ae112b441b910fdfb457d562749dfeb39dde3d9f771980"
     },
     {
       "path": "scripts/harbor/equipment.mjs",
       "bytes": 17367,
       "sha256": "ef1fa50761101db6f595ae30860bfda110dce23976c4d6a781274bc3c4d6e073"
+    },
+    {
+      "path": "scripts/harbor/graphics-adapters.mjs",
+      "bytes": 5364,
+      "sha256": "bad66b5a6eaa88cbafb157ec23c086af1489dd8fd358dd8be9cb120d52476d86"
+    },
+    {
+      "path": "scripts/harbor/graphics-presets.mjs",
+      "bytes": 4398,
+      "sha256": "b91bc7daaa66983ec4a1f842df4b9dd0def2b2aeebbc3b9ee8bf122c73c97301"
+    },
+    {
+      "path": "scripts/harbor/graphics.mjs",
+      "bytes": 19091,
+      "sha256": "9cbd55bae395dd033385acc6fe06043448f9e7b5f8dc4c811ea95ac59151db2f"
+    },
+    {
+      "path": "scripts/harbor/i18n-adapters.mjs",
+      "bytes": 1775,
+      "sha256": "dffaf9d1f3cc91fccdb53d58366e6cbb98f722c950d960fc53b0fcff11f076c2"
+    },
+    {
+      "path": "scripts/harbor/i18n-campaign.mjs",
+      "bytes": 22807,
+      "sha256": "03cc1baf75834465b3183d58ac01a49b24b92bd20174657eff079371e4d32a76"
+    },
+    {
+      "path": "scripts/harbor/i18n-story.mjs",
+      "bytes": 29160,
+      "sha256": "48869d0b7a362bbd88a72efbd19ae78fa6420af70d86aa234f2619d4fe693c70"
+    },
+    {
+      "path": "scripts/harbor/i18n-ui.mjs",
+      "bytes": 16578,
+      "sha256": "fdedc4477744141e2653d6997cd389d53fcbd79145e0d741c4ceba0fcdc39ed0"
+    },
+    {
+      "path": "scripts/harbor/i18n.mjs",
+      "bytes": 14502,
+      "sha256": "1faeacd00c9e4655f78b71b33a473ce9284a88fe6b523f21e58c65874844013c"
     },
     {
       "path": "scripts/harbor/infrastructure-state.mjs",
@@ -1504,18 +1704,38 @@
     },
     {
       "path": "scripts/harbor/night.mjs",
-      "bytes": 12354,
-      "sha256": "fca04c835e5ab23fc56831978eba65e0b69683e859c68fc618d83a7947187d98"
+      "bytes": 12349,
+      "sha256": "630090d0e186247da1e5063c52adc21ef0e48d0d1e7e18a8568cfff2e22b5b26"
     },
     {
       "path": "scripts/harbor/opening-narrative.mjs",
-      "bytes": 26863,
-      "sha256": "58f6578f3c1a139741b61d39a536610bb3459b21da67aed168d61918d320224e"
+      "bytes": 26973,
+      "sha256": "6ffaff269d2426ac3e81116195b6207eba50726573b99d9d8cc156afea3a07fa"
+    },
+    {
+      "path": "scripts/harbor/performance-metrics.mjs",
+      "bytes": 5851,
+      "sha256": "608c4ca6394141a14cae22d8288d6b606f464ac484a1de7ed6c6b1fa11388cb6"
+    },
+    {
+      "path": "scripts/harbor/performance-spatial.mjs",
+      "bytes": 3391,
+      "sha256": "87bc70c5b9bbc86514a6d2c23ab5e5d0bab2f5912ca6728e0a9af23f9a0ae687"
     },
     {
       "path": "scripts/harbor/pistol.mjs",
       "bytes": 19569,
       "sha256": "ef6a2044bf8f5b252abe4355875bce1088fb7178c7f708073ae9548ea508183b"
+    },
+    {
+      "path": "scripts/harbor/player-interface.mjs",
+      "bytes": 12144,
+      "sha256": "25836e64f2a8e1a9d821ad986ce80ffa29ef6e3fb32072348569999c20111125"
+    },
+    {
+      "path": "scripts/harbor/player-settings.mjs",
+      "bytes": 1863,
+      "sha256": "a8c14a513ed6f90beeb7996ac6898b9af153e629b70c805ea8402512f7a598c4"
     },
     {
       "path": "scripts/harbor/power-lighting.mjs",
@@ -1529,8 +1749,8 @@
     },
     {
       "path": "scripts/release/build-static.mjs",
-      "bytes": 10706,
-      "sha256": "7a6e0d12b13a0275655dccdc5bcc755ef23765915ddae93b8329ed6ead66cc71"
+      "bytes": 10864,
+      "sha256": "02830c36d60083ceeed6e8eabe4ffbd7cceeef0581182b34b8736f68af6dc69b"
     },
     {
       "path": "几猫国产3A大作_V1-fable5.2.html",

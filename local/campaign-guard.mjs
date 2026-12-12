@@ -1,4 +1,5 @@
 import { CH1 } from './campaign-ch1-layout.mjs'
+import { bindRobotCancellation } from './campaign-robot-pause.mjs'
 
 const installations = new WeakMap()
 const encounter = CH1.ambush.map((actor, index) => ({ id: ['guard','flank','overwatch'][index],
@@ -214,6 +215,7 @@ export function installCampaignGuard(g, { emit }) {
     // Retry replaces actors and never replays story events.
   }
   reset()
+  bindRobotCancellation(g, (actor, id) => slots.some(slot => slot.enemy === actor && slot.nativeId === id))
   g.events.on('enemy:fire', ({ enemy }) => { if (stage === 'hostile' && owns(enemy)) shots++ })
   const api = { request, scan, warn, release, present, isolate, update, reset, validateCapture, snapshot }
   installations.set(g, api)

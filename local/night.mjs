@@ -1,6 +1,16 @@
+import { playerPreferences } from './player-settings.mjs'
+import { installLoading, loadPacks, scheduleLaterChapters } from './campaign-loading.mjs'
+import { installPlayerInterface } from './player-interface.mjs'
+import { installI18n, installBootI18n } from './i18n.mjs'
+import { installGraphics } from './graphics.mjs'
+
+const preferences=playerPreferences(navigator.language,matchMedia('(prefers-reduced-motion: reduce)').matches)
+const settings=preferences.getSettings()
+const loading=installLoading(preferences)
+installBootI18n(settings.language)
 // Campaign addon. Uses the original renderer, assets, input and animation loop.
 while (!window.__ready && !window.__fatal) await new Promise(resolve => setTimeout(resolve, 50))
-if (window.__fatal) throw Error(window.__fatal)
+if (window.__fatal) { loading.fail(window.__fatal); throw Error(window.__fatal) }
 const g = window.__G, T = g.THREE
 const root = new T.Group()
 root.name = 'last-harbor-local-environment'
@@ -9,7 +19,14 @@ g.render.autoExposure = false
 g.render.exposure = 1.25
 // Preserve hand/weapon readability with the original viewmodel-only IBL multiplier.
 g.render.viewFill = 6.5
-const settings = { reducedFlashes: matchMedia('(prefers-reduced-motion: reduce)').matches }
+const i18n=installI18n(g,settings.language)
+// Native boot requires two frames. Further frames hidden behind the loading
+// screen are unnecessary while shared resources and the world are built.
+const initialFrame=g.render.frame
+g.render.frame=function(...args){
+  if(!document.documentElement.classList.contains('harbor-loading'))return initialFrame.apply(this,args)
+}
+loading.progress('modules',1)
 const faults = { phase: 0, active: false, events: 0, soundEvents: 0 }
 const lamps = []
 function mesh(geometry, material, position, parent = root) {
@@ -92,15 +109,6 @@ const sign = g.mats.label('撤离中断 / 07', { color: 'white', font: 'sans', d
 const board = mesh(new T.PlaneGeometry(1.2, .24), sign.material, [28.4, 1.9, 18.3])
 board.rotation.y = -Math.PI / 2
 
-// Use existing UI type and spacing. This setting is visible only while paused.
-const label = document.createElement('label')
-label.style.cssText = 'position:fixed;left:24px;bottom:24px;z-index:80;color:var(--bone);font:14px/20px var(--f-label);display:none'
-const checkbox = document.createElement('input')
-checkbox.type = 'checkbox'; checkbox.checked = settings.reducedFlashes
-checkbox.addEventListener('change', () => { settings.reducedFlashes = checkbox.checked })
-label.append(checkbox, ' 减少故障闪烁')
-document.body.append(label)
-document.title = '末港·今夜离港 | Last Harbor:Departure'
 const originalUpdate = g.level.update.bind(g.level)
 let lastCycleEvent = -1
 const emit = g.events.emit.bind(g.events)
@@ -110,7 +118,6 @@ g.events.emit = (name, data) => {
 }
 g.level.update = dt => {
   originalUpdate(dt)
-  label.style.display = g.game.state === 'paused' ? 'block' : 'none'
   if (g.game.state !== 'playing') return
   window.__lastHarborCampaign?.update(dt)
   if (window.__lastHarborCampaign?.reinforcementEnabled !== false) window.__lastHarborReinforcements?.update(dt)
@@ -146,9 +153,6 @@ g.level.update = dt => {
     faults.soundEvents++
   }
 }
-// The original does not call level.update while paused, so use its existing HUD tick.
-const hudUpdate = g.hud.update.bind(g.hud)
-g.hud.update = dt => { hudUpdate(dt); label.style.display = g.game.state === 'paused' ? 'block' : 'none' }
 g.events.on('game:state', ({ state, prev }) => {
   if (state === 'playing' && prev !== 'paused') { faults.phase = 0; lastCycleEvent = -1 }
 })
@@ -177,36 +181,34 @@ window.__lastHarborNarrative = installNarrative(g, equipment, { campaignM2: true
   chapter3Available: true, chapter4Available: true, chapter5Available: true })
 const { installAftermath } = await import('./aftermath.mjs')
 window.__lastHarborAftermath = installAftermath(g, { enabled: true })
-const { createPickupModel, loadPickupTexture } = await import('./campaign-pickup-asset.mjs')
-const pickupTexture = await loadPickupTexture(T)
-g.campaignAssets = { createPickupModel, pickupTexture }
-let asset, bank, chapter3Resources, chapter4Assets, repairResources
+const [{ createPickupModel, loadPickupTexture },{ installCampaignM2 },{ loadInfectedAsset },{ loadInfectedAudio },
+  { loadChapter3RuntimeResources },{ buildChapter3Environment },{ loadChapter4Assets },{ buildChapter4Environment },
+  { deferredRepairAsset },{ installCampaignMap }] = await Promise.all([
+  import('./campaign-pickup-asset.mjs'),import('./campaign-m2.mjs'),import('./character-assets.mjs'),import('./character-audio.mjs'),
+  import('./campaign-ch3-runtime.mjs'),import('./campaign-ch3-environment.mjs'),import('./campaign-ch4-assets.mjs'),
+  import('./campaign-ch4-environment.mjs'),import('./campaign-ch5-repair-asset.mjs'),import('./campaign-map.mjs')
+])
+const packs=await loadPacks({
+  pickupTexture:()=>loadPickupTexture(T),asset:()=>loadInfectedAsset(T),bank:()=>loadInfectedAudio(g),
+  chapter3Resources:()=>loadChapter3RuntimeResources(g),chapter4Assets:()=>loadChapter4Assets(T)
+},(name,n)=>loading.progress(name,n+1))
+const {pickupTexture,asset,bank,chapter3Resources,chapter4Assets}=packs
+const repairResources=deferredRepairAsset(T)
 try {
-  const { installCampaignM2 } = await import('./campaign-m2.mjs')
-  const { loadInfectedAsset } = await import('./character-assets.mjs')
-  const { loadInfectedAudio } = await import('./character-audio.mjs')
-  asset = await loadInfectedAsset(T)
-  bank = await loadInfectedAudio(g)
-  const { loadChapter3RuntimeResources } = await import('./campaign-ch3-runtime.mjs')
-  const { buildChapter3Environment } = await import('./campaign-ch3-environment.mjs')
-  chapter3Resources = await loadChapter3RuntimeResources(g)
-  g.campaignAssets.chapter3 = chapter3Resources.assets
-  g.campaignAssets.buildChapter3Environment = buildChapter3Environment
-  const { loadChapter4Assets } = await import('./campaign-ch4-assets.mjs')
-  const { buildChapter4Environment } = await import('./campaign-ch4-environment.mjs')
-  chapter4Assets = await loadChapter4Assets(T)
-  Object.assign(g.campaignAssets, { chapter4: chapter4Assets, buildChapter4Environment })
-  const { loadChapter5RepairAsset } = await import('./campaign-ch5-repair-asset.mjs')
-  repairResources = await loadChapter5RepairAsset(T)
-  window.__lastHarborCampaign = installCampaignM2(g, equipment, { settings, infected: { asset, bank }, narrative: window.__lastHarborNarrative,
+  g.campaignAssets={createPickupModel,pickupTexture,chapter3:chapter3Resources.assets,buildChapter3Environment,
+    chapter4:chapter4Assets,buildChapter4Environment}
+  const campaign=window.__lastHarborCampaign=installCampaignM2(g, equipment, { settings, infected: { asset, bank }, narrative: window.__lastHarborNarrative,
     chapter3Resources, chapter4Available: true, chapter5Available: true, chapter5Combat: true, chapter5Fuel: true, chapter5Ending: true,
     chapter3Trial: false, chapter4Trial: false, chapter5Trial: false, repairResources, systems: window.__lastHarborSystems })
-} catch (error) {
-  repairResources?.dispose(); chapter4Assets?.dispose(); chapter3Resources?.dispose(); bank?.dispose(); asset?.dispose()
-  document.getElementById('boot-msg').textContent = `章节加载失败：${error.message}`
+  const graphics=window.__lastHarborGraphics=installGraphics(g,preferences)
+  installPlayerInterface(g,campaign,preferences,i18n,graphics)
+  window.__lastHarborMap=installCampaignMap(g,campaign,{...preferences,t:zh=>i18n.t(zh)})
+  await scheduleLaterChapters(g,campaign,repairResources,loading)
+} catch(error) {
+  repairResources.dispose();packs.dispose();loading.fail(error)
   throw error
 }
-window.__lastHarborCampaign.chapter5.battle.warmup()
+loading.progress('ready',7)
 document.documentElement.classList.remove('harbor-loading')
 const boot = document.getElementById('boot')
 boot.hidden = true; boot.style.display = 'none'

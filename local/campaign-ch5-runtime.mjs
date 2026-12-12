@@ -1,3 +1,4 @@
+import { validCrossingHeight } from './campaign-layout.mjs'
 import { installChapter3Ammo } from './campaign-ch3-ammo.mjs'
 import { createChapter5Warehouse } from './campaign-ch5-warehouse.mjs'
 import { installChapter5Battle } from './campaign-ch5-battle.mjs'
@@ -15,7 +16,8 @@ export const CH5_POWER_TARGET=Object.freeze({x:1.757173,y:1,z:8.204530})
 // harbor seam (X=-40), only on a short native movement across that seam.
 export function crossedChapter5Entry(previous,current) {
   if(!previous||!current||![previous,current].every(p=>['x','y','z'].every(k=>Number.isFinite(p[k])))||
-    previous.x>=-40||current.x< -40||Math.abs(previous.y)>.5||Math.abs(current.y)>.5||
+    previous.x> -40||current.x<=-40||!validCrossingHeight(previous.y)||!validCrossingHeight(current.y)||
+    Math.abs(current.y-previous.y)>.5||
     Math.hypot(current.x-previous.x,current.y-previous.y,current.z-previous.z)>4)return false
   const t=(-40-previous.x)/(current.x-previous.x),z=previous.z+(current.z-previous.z)*t
   return z>2&&z<8
@@ -30,7 +32,7 @@ export function installChapter5Runtime(g,equipment,{systems,narrative,flags,emit
     // Native lock acquisition clears this slot; missing-lock reminders also
     // replace it. Neither should erase the three-second entry instruction.
     if(hintRemaining>0&&g.game.state==='playing'&&(!text||text===g.input.describeMode?.()))return
-    if(text!==CH5_AMMO_HINT)hintRemaining=0
+    hintRemaining=0
     return originalMessage.call(this,text,...args)
   }
   g.hud.message=message
@@ -47,7 +49,7 @@ export function installChapter5Runtime(g,equipment,{systems,narrative,flags,emit
   if(fuel)g.events.on('game:state',onGameState)
   function showAmmoHint() {
     if(hintShown||ammo.capture().consumed.length)return false
-    hintShown=true;hintRemaining=3;g.hud.message(CH5_AMMO_HINT,3);return true
+    hintShown=true;hintRemaining=3;originalMessage.call(g.hud,CH5_AMMO_HINT,3);return true
   }
   function nearby() {
     const p=g.player.pos,f=g.player.forward,dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz)
@@ -124,7 +126,7 @@ export function installChapter5Runtime(g,equipment,{systems,narrative,flags,emit
     narrative.cancelChapter5Power?.();fuel?.reset();battle?.reset();systems.reset();facilities?.reset();warehouse.reset();ammo.reset();reusableAmmo?.reset()
     elapsed=0;hintShown=false;hintRemaining=0;lastFrame=null;held=!!g.input.down('interact')
   }
-  return {update,interact,objective,capture,validateEntry,reset,showAmmoHint,ammo,warehouse,battle,fuel,facilities,reusableAmmo,ending,
+  return {elapsedSeconds:()=>elapsed,update,interact,objective,capture,validateEntry,reset,showAmmoHint,ammo,warehouse,battle,fuel,facilities,reusableAmmo,ending,
     snapshot:()=>({...capture(),objective:objective(),warehouse:warehouse.snapshot(),ammo:ammo.snapshot(),
       powerTarget:target.toArray(),lighting:systems.snapshot().lighting,...(battle?{battle:battle.snapshot()}:{}),
       ...(fuel?{fuel:fuel.snapshot(),facilities:facilities.snapshot(),reusableAmmo:reusableAmmo.snapshot()}:{} ),...(ending?{ending:ending.snapshot()}:{})}),

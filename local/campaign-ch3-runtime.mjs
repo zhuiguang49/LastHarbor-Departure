@@ -1,3 +1,4 @@
+import { validCrossingHeight } from './campaign-layout.mjs'
 import { loadChapter3Assets } from './campaign-ch3-assets.mjs'
 import { loadChapter3PersonnelResources, createClearanceVisual, createWorkerVisual } from './campaign-ch3-personnel-visual.mjs'
 import { loadSniperResources, createSniperVisual } from './campaign-ch3-sniper-visual.mjs'
@@ -213,7 +214,7 @@ export function installChapter3Runtime(g,equipment,{resources,narrative,flags,em
   }
   function observeExit(previous,current) {
     if(!active()||!finitePoint(previous)||!finitePoint(current)||distance(previous,current)>4||
-      Math.abs(previous.y)>.35||Math.abs(current.y)>.35||previous.x<-60||current.x>=-60)return false
+      !validCrossingHeight(previous.y)||!validCrossingHeight(current.y)||previous.x<-60||current.x>=-60)return false
     const t=(-60-previous.x)/(current.x-previous.x),z=previous.z+(current.z-previous.z)*t
     if(z<=-116||z>=-104)return false
     if(!flags().accessCredentialObtained){g.hud.message('先找到维修室里的许工 · 取得第七区通行凭据',4);return false}

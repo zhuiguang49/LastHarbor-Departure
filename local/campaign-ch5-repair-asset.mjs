@@ -52,3 +52,32 @@ export function createChapter5RepairAsset(T,resources) {
   root.userData.source={...resources.source};root.userData.bounds=structuredClone(resources.bounds)
   root.updateMatrixWorld(true);return root
 }
+
+// The continuous nav grid needs the cabinet's collider from the first frame.
+// Half extents below come from the SHA-bound GLB, verified on decode and in CI.
+// No placeholder geometry/material is uploaded. The original visual is attached
+// to this same transform once the later-chapter preload completes.
+export function deferredRepairAsset(T, load=()=>loadChapter5RepairAsset(T)) {
+  const root=new T.Group()
+  root.name='campaign-ch5-repair-site'
+  const extent=new T.Vector3(.45109922318675194,.9,.28622379573194007)
+  const localBounds=new T.Box3().setFromCenterAndSize(new T.Vector3(0,.9,0),extent.multiplyScalar(2))
+  let pending,resource,disposed=false
+  function preload() {
+    if (disposed) return Promise.reject(Error('Repair site disposed'))
+    return pending ??= Promise.resolve().then(load).then(asset=>{
+      try {
+        if (disposed) throw Error('Repair site disposed')
+        const model=createChapter5RepairAsset(T,asset)
+        const bounds=new T.Box3().setFromObject(model)
+        if (bounds.min.distanceTo(localBounds.min)>1e-5 || bounds.max.distanceTo(localBounds.max)>1e-5)
+          throw Error('Repair cabinet bounds changed')
+        root.add(model)
+        root.updateMatrixWorld(true)
+        resource=asset
+      } catch(error) {asset.dispose();throw error}
+    }).catch(error=>{pending=null;throw error})
+  }
+  return {root,localBounds,source:CH5_REPAIR_SOURCE,preload,get loaded(){return !!resource&&!disposed},
+    dispose(){if(disposed)return;disposed=true;root.clear();resource?.dispose()}}
+}

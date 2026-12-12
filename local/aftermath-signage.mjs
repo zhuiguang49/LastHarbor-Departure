@@ -1,3 +1,5 @@
+import { bindLocalizedTexture } from './i18n.mjs'
+
 // Paint cut from the shipped container triangles, including corrugation and dents.
 // No replacement container, guessed flat face, borrowed material or external image.
 export const AFTERMATH_SIGNAGE = [
@@ -6,7 +8,8 @@ export const AFTERMATH_SIGNAGE = [
   { id: 'S5-sealed-container', container: [13.53, 12.42], side: 1, along: 1.05, height: 1.23, size: [1.04, 1.12] },
 ]
 
-function paintTexture(T) {
+function paintTexture(g) {
+  const T = g.THREE
   const canvas = document.createElement('canvas'); canvas.width = 768; canvas.height = 832
   const ctx = canvas.getContext('2d'), symbol = document.createElement('canvas')
   symbol.width = symbol.height = 256
@@ -30,21 +33,24 @@ function paintTexture(T) {
     const a = -Math.PI / 2 + i * Math.PI * 2 / 3
     ink.beginPath(); ink.moveTo(0, 0); ink.lineTo(Math.cos(a) * 32, Math.sin(a) * 32); ink.stroke()
   }
-  ctx.fillStyle = '#b49a48'; ctx.fillRect(20, 20, 728, 792)
-  ctx.strokeStyle = '#20231b'; ctx.lineWidth = 14; ctx.strokeRect(40, 40, 688, 752)
-  ctx.drawImage(symbol, 164, 72, 440, 440)
-  ctx.fillStyle = '#171c15'; ctx.textAlign = 'center'
-  ctx.font = '900 84px "PingFang SC", "Microsoft YaHei", sans-serif'; ctx.fillText('感染性废物', 384, 568)
-  ctx.font = '800 70px "PingFang SC", "Microsoft YaHei", sans-serif'; ctx.fillText('隔离封存', 384, 662)
-  ctx.font = 'bold 52px sans-serif'; ctx.fillText('BIOHAZARD', 384, 738)
-  ctx.font = '24px sans-serif'; ctx.fillText('07 / 医疗废物 · 禁止开箱', 384, 778)
-  // Small paint losses reveal the original steel; the symbol/text remain legible.
-  let seed = 723
-  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
-  ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.48)'
-  for (let i = 0; i < 680; i++) ctx.fillRect(20 + random() * 728, 20 + random() * 792, 1 + random() * 5, 1 + random() * 7)
-  for (let i = 0; i < 24; i++) ctx.fillRect(24 + random() * 720, 20 + random() * 792, 1, 12 + random() * 60)
   const map = new T.CanvasTexture(canvas); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4
+  bindLocalizedTexture(g, map, t => {
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.fillStyle = '#b49a48'; ctx.fillRect(20, 20, 728, 792)
+    ctx.strokeStyle = '#20231b'; ctx.lineWidth = 14; ctx.strokeRect(40, 40, 688, 752)
+    ctx.drawImage(symbol, 164, 72, 440, 440)
+    ctx.fillStyle = '#171c15'; ctx.textAlign = 'center'
+    ctx.font = '900 84px "PingFang SC", "Microsoft YaHei", sans-serif'; ctx.fillText(t('sign.waste'), 384, 568, 640)
+    ctx.font = '800 70px "PingFang SC", "Microsoft YaHei", sans-serif'; ctx.fillText(t('sign.quarantine'), 384, 662, 640)
+    ctx.font = 'bold 52px sans-serif'; ctx.fillText('BIOHAZARD', 384, 738)
+    ctx.font = '24px sans-serif'; ctx.fillText(t('sign.biohazard'), 384, 778, 640)
+    // Small paint losses reveal the original steel; the symbol/text remain legible.
+    let seed = 723
+    const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
+    ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.48)'
+    for (let i = 0; i < 680; i++) ctx.fillRect(20 + random() * 728, 20 + random() * 792, 1 + random() * 5, 1 + random() * 7)
+    for (let i = 0; i < 24; i++) ctx.fillRect(24 + random() * 720, 20 + random() * 792, 1, 12 + random() * 60)
+  })
   return map
 }
 
@@ -98,7 +104,7 @@ function fittedPaint(T, support, frame, size) {
 }
 
 export function createAftermathSignage(g) {
-  const T = g.THREE, root = new T.Group(), records = [], geometries = [], map = paintTexture(T)
+  const T = g.THREE, root = new T.Group(), records = [], geometries = [], map = paintTexture(g)
   root.name = 'aftermath-container-paint'
   const material = new T.MeshStandardMaterial({ map, roughness: .86, metalness: .05, transparent: true,
     alphaTest: .07, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })

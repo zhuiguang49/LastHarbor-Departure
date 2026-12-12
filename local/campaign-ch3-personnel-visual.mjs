@@ -245,7 +245,6 @@ export function createClearanceVisual(g,resources) {
   function setState(next){
     requireValue(clipFor(next)!==null,`unknown role ${next}`)
     if(disposed||role==='Death'||role===next)return false
-    if(role==='Hit'&&!raw.finished()&&!['Hit','Death'].includes(next))return false
     restoreBones();role=next
     if(!['Aim','Fire'].includes(role))target=null
     raw.playClip(clipFor(next),{loop:loopRole(next),fade:.1,restart:false});applyPose();return true

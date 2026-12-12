@@ -1,4 +1,5 @@
 import { CH1 } from './campaign-ch1-layout.mjs'
+import { bindRobotCancellation } from './campaign-robot-pause.mjs'
 
 const installed = new WeakMap()
 const quota = { hound: 3, gull: 3 }, historyLimit = 64
@@ -171,6 +172,7 @@ export function installCampaignPatrols(g) {
     counts = { spawned:saved?.counts.spawned || 0, deferred:saved?.counts.deferred || 0 }
   }
   reset()
+  bindRobotCancellation(g, (actor, id) => claims.has(actor) && claims.get(actor) === id)
   const api = { activate, update, reset, validateCapture, snapshot, finish }
   installed.set(g,api)
   return api

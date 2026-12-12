@@ -1,3 +1,7 @@
+// Native jumping raises a capsule's feet by one metre on flat passages.
+// Doors and mission checks still own passability and the direction of travel.
+export const validCrossingHeight=y=>Number.isFinite(y) && y>=-.5 && y<=1.1
+
 // Pure M1 map skeleton. Native runtime adapters own physics and walk evidence.
 function freezeData(value) {
   for (const child of Object.values(value)) if (child && typeof child === 'object') freezeData(child)

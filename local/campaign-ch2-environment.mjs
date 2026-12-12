@@ -1,5 +1,5 @@
 import { installChapter2Obstacles } from './campaign-ch2-obstacles.mjs'
-import { CH2, CH2_CONTAINERS, CH2_SAFE_ZONES, CH2_OBSTACLES, getChapter2Colliders, getChapter2Interiors } from './campaign-ch2-layout.mjs'
+import { CH2, CH2_CONTAINERS, CH2_BOOTH, CH2_BOOTHS, CH2_SAFE_ZONES, CH2_OBSTACLES, getChapter2Colliders, getChapter2Interiors } from './campaign-ch2-layout.mjs'
 
 // Integration: replace the old CH2 placements, retain M1 perimeter/ground, mount
 // root once and append chunks/lightSites/interiorBoxes to the native registries.
@@ -96,6 +96,44 @@ export function buildChapter2Environment(g) {
     }
   }
 
+  function guardBooth(zone) {
+    const c=recordAt(zone.x,zone.z).context
+    // Build once per room, then let the native static merger batch this with
+    // its chunk. Never call place(), which installs a closed prop collider.
+    const booth=g.props.build('guard_booth',{seed:0,color:'white',shelter:CH2_BOOTH})
+    if(!booth.userData.shelter || booth.userData.colliders.length)throw Error('CH2 requires the open guard booth adapter')
+    booth.position.set(zone.x,0,zone.z);booth.rotation.y=zone.yaw
+    c.staticRoot.add(booth)
+    const rescue=g.mats.emissive(0x50ffb6,2),dark=g.mats.get('steel_dark')
+    function slab(parent,material,w,h,d,x,y,z) {
+      const panel=new T.Mesh(new T.BoxGeometry(w,h,d),material)
+      panel.position.set(x,y,z);parent.add(panel)
+    }
+    const id=zone.id.at(-1).toUpperCase()
+    for(const end of [-1,1]) {
+      // Self-lit crosses and eave strips remain readable without allocating
+      // another light slot. The bilingual icon and ID repeat at both ends.
+      const fascia=new T.Group()
+      fascia.rotation.y=end*Math.PI/2;fascia.position.set(end*CH2_BOOTH.length/2,CH2_BOOTH.top+.39,0)
+      booth.add(fascia)
+      slab(fascia,dark,2.2,.57,.09,0,0,0)
+      slab(fascia,rescue,.36,.10,.02,-.77,0,.055)
+      slab(fascia,rescue,.10,.36,.02,-.77,0,.055)
+      const sign=g.mats.label(`SAFE  ${id}`,{color:'white',font:'stencil',distress:.1})
+      const plate=new T.Mesh(new T.PlaneGeometry(1.25,.28),sign.material)
+      plate.position.set(.27,0,.052);fascia.add(plate)
+      slab(fascia,rescue,CH2_BOOTH.width+.38,.07,.04,0,-.32,.19)
+      slab(booth,rescue,CH2_BOOTH.length+.34,.07,.04,0,CH2_BOOTH.top+.07,end*(CH2_BOOTH.width/2+.21))
+    }
+    // The entrance-to-exit sightline is left open. Labels are on the inner
+    // solid header above the glazed wall, not suspended across the aisle.
+    const offset=CH2_BOOTH.width/2-CH2_BOOTH.post
+    const label = zone.yaw ? [zone.x-offset,2.25,zone.z,'x+'] : [zone.x,2.25,zone.z-offset,'z+']
+    if (!c.label(`${zone.name} / 独立电池`,.14,...label,{color:'white',font:'stencil',distress:.2})) {
+      throw Error('Native CH2 room label unavailable')
+    }
+  }
+
   function battery(zone) {
     const record = recordAt(zone.x,zone.z), c = record.context
     // The complete tripod stands beside the entrance, outside its clear aisle.
@@ -127,10 +165,6 @@ export function buildChapter2Environment(g) {
     lightSites.push({id:`${zone.id}.battery`,sectorId:CH2.sectorId,circuit:'battery',peak:12,intensity:12,
       position:{x:position.x,y:position.y,z:position.z},target:{x:target.x,y:target.y,z:target.z},
       color:lamp.color,distance:9,angle:1.05,penumbra:.7,decay:1.5,lenses})
-    const label = zone.yaw ? [zone.x-1.145,1.75,zone.z,'x+'] : [zone.x,1.75,zone.z-1.145,'z+']
-    if (!c.label(`${zone.name} / 独立电池`,.14,...label,{color:'white',font:'stencil',distress:.2})) {
-      throw Error('Native CH2 room label unavailable')
-    }
   }
 
   function dispose() {
@@ -156,7 +190,7 @@ export function buildChapter2Environment(g) {
       recordAt(item.x,item.z).placements.push({item,template})
     }
     for (const box of colliders) handles.push(g.physics.addBox(box.min,box.max,{surface:box.surface,tag:box.tag}))
-    for (const zone of CH2_SAFE_ZONES) battery(zone)
+    for (const zone of CH2_SAFE_ZONES) { guardBooth(zone); battery(zone) }
     obstacles=installChapter2Obstacles(g,CH2_OBSTACLES,{recordAt,ownedGeometry,ownedMaterials,borrowedGeometry,colliders,handles,batches})
     // Stencilled route cues are physical native decal geometry; no HUD markers.
     for (const [x,z,text] of [[-68,-285.5,'02 黑箱 / 回声货道'],[-74.5,-290.5,'叉车封路 / 向南绕行 ↓'],
@@ -206,7 +240,7 @@ export function buildChapter2Environment(g) {
       })
       chunk.bounds={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z}
     }
-    for (const item of CH2_CONTAINERS.filter(item=>item.open || item.roll || item.id==='s3-bridge')) {
+    for (const item of [...CH2_BOOTHS,...CH2_CONTAINERS.filter(item=>item.open || item.roll || item.id==='s3-bridge')]) {
       const zone=CH2_SAFE_ZONES.find(zone=>zone.shellId===item.id)
       landmarks.push({id:item.id,sectorId:CH2.sectorId,position:{x:item.x,y:item.y,z:item.z},
         source:`native-${item.name}`,placeholder:false,walkThrough:item.open,safeZoneId:item.safeZoneId,
@@ -224,7 +258,7 @@ export function buildChapter2Environment(g) {
     snapshot:()=>({stage:'M2-B0.5',disposed,storyImplemented:false,infectedImplemented:false,safeZoneProtectionImplemented:false,
       layout:structuredClone(CH2),obstacles:structuredClone(obstacles),obstacleCount:disposed?0:obstacles.length,suppliesImplemented:false,colliders:structuredClone(colliders),interiors:structuredClone(interiors),
       containerCount:disposed?0:CH2_CONTAINERS.length,colliderCount:disposed?0:handles.length,
-      openCargoCount:CH2_CONTAINERS.filter(item=>item.open&&!item.safeZoneId).length,safeShellCount:CH2_SAFE_ZONES.length,
+      openCargoCount:CH2_CONTAINERS.filter(item=>item.open&&!item.safeZoneId).length,safeShellCount:CH2_BOOTHS.length,boothCount:disposed?0:CH2_BOOTHS.length,
       templateCount:templates.size,removedRearTriangles,batchCount:disposed?0:batches.length,
       chunks:chunks.map(chunk=>({id:chunk.id,bounds:{...chunk.bounds},visible:chunk.root.visible,updaterCount:chunk.updaters.length})),
       lightSiteCount:disposed?0:lightSites.length,permanentLights:0,landmarks:structuredClone(landmarks),

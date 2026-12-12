@@ -1,3 +1,4 @@
+import { validCrossingHeight } from './campaign-layout.mjs'
 import { CH4 } from './campaign-ch4-layout.mjs'
 import { createChapter4InfectedDirector } from './campaign-ch4-infected.mjs'
 import { installChapter4Clearance } from './campaign-ch4-clearance.mjs'
@@ -82,7 +83,7 @@ export function installChapter4Runtime(g,equipment,{infected,personnel,gate,narr
   }
   function observeExit(previous,current) {
     if(!active()||!flags().gateOverrideAccepted||!previous||previous.distanceTo(current)>4||
-      Math.abs(previous.y)>.5||Math.abs(current.y)>.5||previous.z>=CH4.gate.position.z||current.z<CH4.gate.position.z)return false
+      !validCrossingHeight(previous.y)||!validCrossingHeight(current.y)||previous.z>=CH4.gate.position.z||current.z<CH4.gate.position.z)return false
     const t=(CH4.gate.position.z-previous.z)/(current.z-previous.z),point=previous.clone().lerp(current,t)
     // Native movement has already crossed; it may auto-stand after clearing.
     if(!gate.isPassableAt(point,{height:1.15,radius:.32})||!emit({type:'chapter4-exited'}))return false
@@ -97,6 +98,7 @@ export function installChapter4Runtime(g,equipment,{infected,personnel,gate,narr
   }
   function capture(){return {version:1,elapsed,infected:enemies.capture(),clearance:clearance.snapshot(),gate:gate.capture(),ammo:ammo.capture()}}
   function validateEntry(saved,missionFlags) {
+    ammo.validateCapture(saved?.ammo)
     if(missionFlags.chapter4Completed) {
       if(!saved||saved.version!==1||saved.elapsed!==60||saved.clearance.count!==5||!saved.gate.started||
         !Number.isFinite(saved.gate.progress)||saved.gate.progress<0||saved.gate.progress>1||
@@ -122,7 +124,7 @@ export function installChapter4Runtime(g,equipment,{infected,personnel,gate,narr
       clearance.reset(saved.clearance);gate.reset(saved.gate);ammo.reset(saved.ammo);elapsed=saved.elapsed
     }
   }
-  return {update,interact,observeExit,objective,capture,validateEntry,reset,enemies,clearance,dossier,reinforcements,ammo,gate,
+  return {elapsedSeconds:()=>elapsed,update,interact,observeExit,objective,capture,validateEntry,reset,enemies,clearance,dossier,reinforcements,ammo,gate,
     snapshot:()=>({...capture(),dossier:dossier.snapshot(),reinforcements:reinforcements.snapshot(),gate:gate.snapshot(),objective:objective()}),
     dispose(){if(disposed)return;disposed=true;dossier.reset();reinforcements.dispose();clearance.dispose();enemies.dispose()},
   }

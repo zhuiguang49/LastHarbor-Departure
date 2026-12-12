@@ -192,10 +192,15 @@ export function createSniperVisual(g, resources) {
       if(next==='Aim'){locked=false;lockedDirection=frozenGrip=null}
       return false
     }
-    if(role==='Hit'&&!raw.finished()&&!['Hit','Death'].includes(next))return false
     restoreBones();role=next
     if(next==='Hit'||next==='Death'){locked=false;lockedDirection=frozenGrip=target=null}
     raw.playClip(clipFor(next),{loop:next==='Aim',fade:.1,restart:false});applyPose();return true
+  }
+  function watch(yaw) {
+    if(disposed||locked||role!=='Aim')return
+    target=null
+    pitch=requestedPitch=0
+    root.rotation.y=yaw
   }
   function aimAt(point) {
     if(disposed||locked||role==='Hit'||role==='Death')return false
@@ -251,7 +256,7 @@ export function createSniperVisual(g, resources) {
     restore(data){restoreBones();raw.restore(data);role=Object.keys(SNIPER_CLIPS).find(key=>SNIPER_CLIPS[key]===data.index)??'Aim'
       locked=false;lockedDirection=frozenGrip=target=null;applyPose()},
   }
-  const visual={root,instance,animation,muzzle,scope,getMuzzle:()=>world(muzzle),getEye:()=>world(bones.Head),
+  const visual={root,instance,animation,muzzle,scope,watch,getMuzzle:()=>world(muzzle),getEye:()=>world(bones.Head),
     getForward:()=>forwardLocal.clone().transformDirection(mesh.matrixWorld),aimAt,lockDirection,update,setState,reset,clipFor,
     snapshot:()=>({role,locked,disposed,clip:raw.snapshot(),position:root.position.toArray(),yaw:root.rotation.y,height:1.8,
       aim:{pitch,requestedPitch,limited:Math.abs(pitch-requestedPitch)>1e-6,reachError,lockedDirection:lockedDirection?.toArray()??null},

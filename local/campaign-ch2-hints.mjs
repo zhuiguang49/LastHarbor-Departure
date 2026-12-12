@@ -1,8 +1,8 @@
 import { containsM1Sector } from './campaign-layout.mjs'
 
 export const CH2_HINTS = Object.freeze({
-  ammo: '弹药补给：身后的维护门旁仍有弹药补给点。如果刚才匆忙逃离，记得返回领取。靠近补给点按 E。',
-  safety: '生存提示：黑箱堆场分为三段危险货道，每段尽头都有应急安全室。安全室内可补充弹药，感染者无法进入，也无法在室内攻击你。',
+  ammo: '维护门旁还有补给 · E 领取',
+  safety: '绿十字岗亭可避险补给，也可绕行。',
 })
 
 // One native HUD message slot. Persistent once-per-run facts belong to the
@@ -20,7 +20,8 @@ export function installChapter2Hints(g, { flags, emit, exitConsumed, blocked, sa
     return nativeMessage.call(this, text, seconds)
   }
   g.hud.message = message
-  const held = () => g.game.state !== 'playing' || !g.player.alive || !g.player.enabled || blocked()
+  const prompt = g.hud.root?.querySelector?.('.h-prompt')
+  const held = () => g.harborTips === false || prompt?.classList.contains('on') || g.game.state !== 'playing' || !g.player.alive || !g.player.enabled || blocked()
   const onState = () => { if (held()) suspend() }
   g.events.on('game:state', onState)
   g.events.on('radio:line', onState)
@@ -47,13 +48,13 @@ export function installChapter2Hints(g, { flags, emit, exitConsumed, blocked, sa
     }
     if (!state.exitAmmoHintHandled) {
       emit({type:'exit-ammo-hint-handled'})
-      if (!exitConsumed()) show('ammo', 7)
+      if (!exitConsumed()) show('ammo', 4)
       return
     }
-    // A queued hint must not activate infected after the player has returned
+    // Do not show a queued safety hint after the player has returned
     // to the lit CH1 supplies or is still beside the maintenance doorway.
     if (flags().echoLaneEntered && !state.safeRoomHintShown && p.x<=-64 && containsM1Sector('blackbox-yard',p) && safeReady()) {
-      show('safety', 9); emit({type:'safe-room-hint-shown'})
+      show('safety', 4.5); emit({type:'safe-room-hint-shown'})
     }
   }
   function reset() { suspend(); active = null; busy = 0 }

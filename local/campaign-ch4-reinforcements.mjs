@@ -1,3 +1,4 @@
+import { bindRobotCancellation } from './campaign-robot-pause.mjs'
 import { CH4, CH4_SPAWNS } from './campaign-ch4-layout.mjs'
 import { installChapter3Clearance } from './campaign-ch3-clearance.mjs'
 import { CLEARANCE_CONFIG } from './campaign-ch3-clearance-config.mjs'
@@ -119,6 +120,7 @@ export function installChapter4Reinforcements(g,{createVisual,narrative,canEnter
     soldiers.update(dt)
   }
   reset()
+  const unbindCancellation=bindRobotCancellation(g,(actor,id)=>claims.get(actor)?.has(id))
   return {members,start,update,stopSpawning,reset,retire,
     snapshot(){
       const count=predicate=>Object.fromEntries(Object.keys(quota).map(type=>[type,members.filter(m=>m.type===type&&predicate(m)).length]))
@@ -128,6 +130,6 @@ export function installChapter4Reinforcements(g,{createVisual,narrative,canEnter
           hp:m.type==='soldier'?m.soldier.target.actor.hp:m.enemy?.hp??0,
           position:(m.type==='soldier'?m.soldier.target.actor.pos:m.enemy?.pos)?.toArray()??null})),history:history.map(e=>({...e}))}
     },
-    dispose(){if(disposed)return;retire();disposed=true;soldiers.dispose()},
+    dispose(){if(disposed)return;retire();disposed=true;unbindCancellation();soldiers.dispose()},
   }
 }

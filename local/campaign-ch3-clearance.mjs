@@ -35,7 +35,7 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
     const had=shooting(m)
     m.aimElapsed=0;m.direction=m.visible=null;m.burstRemaining=0;m.burstWait=0;m.firePose=0
     if(had)m.cooldown=Math.max(m.cooldown||0,p.fireInterval)
-    if(had){m.state=m.lastKnown?'INVESTIGATE':'IDLE';role(m,'Idle')}
+    if(had&&m.target.actor.alive){m.state=m.lastKnown?'INVESTIGATE':'IDLE';role(m,'Idle')}
     effects.cancel(m.id)
   }
   function stop(){for(const m of members){cancel(m);m.path=[]}effects.cancel()}
@@ -234,7 +234,7 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
         const actor=m.target.actor
         if(!actor.alive){if(!m.visual.animation.finished?.())m.visual.update(dt);continue}
         if(combat)observeCombat(m)
-        m.cooldown=Math.max(0,m.cooldown-dt);m.recovery=Math.max(0,m.recovery-dt);m.nextPlan-=dt
+        m.cooldown=Math.max(0,m.cooldown-dt);m.nextPlan-=dt
         // Keep a finite clue while actually travelling to it, then search for six seconds.
         if(!m.lastKnown||horizontal(actor.pos,m.lastKnown)<=p.arrival||!m.path.length)m.memory=Math.max(0,m.memory-dt)
         m.nextSense-=dt;m.animationTime+=dt;m.firePose=Math.max(0,m.firePose-dt);m.burstWait=Math.max(0,m.burstWait-dt)
@@ -246,7 +246,7 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
           if(m.visible){const ground=m.visible.clone();ground.y=actor.pos.y;remember(m,ground,'seen')}
           else if(m.state==='TRACK')cancel(m)
         }
-        if(pending(m)&&m.recovery<=0){
+        if(pending(m)){
           if(m.state==='TRACK'){
             // Tracking LOS must be current every frame, including near-sense ticks.
             m.visible=perceive(m)
@@ -263,9 +263,7 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
         else if(m.burstRemaining&&m.burstWait<=1e-8)fire(m)
         if(!active())break
         if(m.state==='LOCK'||m.burstRemaining)continue // Freeze evaluated pose through the final .15s and the whole burst.
-        if(m.recovery>0){m.state='HIT'}
-        else if(m.state==='FIRE'&&m.firePose>0){}
-        else if(!pending(m)){
+        if(!pending(m)&&!(m.state==='FIRE'&&m.firePose>0)){
           const goal=goalFor(m)
           if(m.memory>0)m.state='INVESTIGATE'
           else if(m.patrolWait>0){m.patrolWait=Math.max(0,m.patrolWait-dt);m.state='IDLE'}
@@ -288,7 +286,7 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
       for(const m of members.filter(shooting))if(m.definition.group!==null)groupCounts.set(m.definition.group,(groupCounts.get(m.definition.group)||0)+1)
       for(let offset=0;offset<members.length&&slots<p.maxShooters;offset++){
         const index=(turn+offset)%members.length,m=members[index],group=m.definition.group
-        if(!m.target.actor.alive||shooting(m)||m.recovery>0||m.cooldown>0||!m.visible||m.firePose>0||
+        if(!m.target.actor.alive||shooting(m)||m.cooldown>0||!m.visible||m.firePose>0||
           group!==null&&(groupCounts.get(group)||0)>=p.maxGroupShooters)continue
         // Never grant a slot on stale cached sight or a group/hearing clue.
         m.visible=perceive(m);if(!m.visible||horizontal(m.target.actor.pos,m.visible)>p.stopRange)continue
@@ -304,7 +302,7 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
   function capture(){return {version:1,time,turn,members:members.map(m=>({id:m.id,hp:m.target.actor.hp,alive:m.target.actor.alive,
     position:m.target.actor.pos.toArray(),yaw:m.visual.root.rotation.y,state:m.state,lastKnown:m.lastKnown?.toArray()??null,
     knownKind:m.knownKind,memory:m.memory,shared:m.shared,coverReached:m.coverReached,patrolIndex:m.patrolIndex,
-    patrolWait:m.patrolWait,cooldown:m.cooldown,recovery:m.recovery,shots:m.shots}))}}
+    patrolWait:m.patrolWait,cooldown:m.cooldown,recovery:0,shots:m.shots}))}}
   function validateCapture(saved){
     // The host validates before restoring saved doors. Check the fixed chapter
     // envelope here; native nav/canEnter use the restored world during movement.
@@ -333,10 +331,12 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
       m.target.reset();m.target.restoreState({hp:s?.hp??p.actorHP,alive:s?.alive??true})
       Object.assign(m,{state:s?.state??'IDLE',role:null,lastKnown:s?.lastKnown?new T.Vector3(...s.lastKnown):null,
         knownKind:s?.knownKind??null,memory:s?.memory??0,shared:s?.shared??false,coverReached:s?.coverReached??false,
-        patrolIndex:s?.patrolIndex??0,patrolWait:s?.patrolWait??p.patrolWait,cooldown:s?.cooldown??0,recovery:s?.recovery??0,
+        patrolIndex:s?.patrolIndex??0,patrolWait:s?.patrolWait??p.patrolWait,cooldown:s?.cooldown??0,
         shots:s?.shots??0,aimElapsed:0,direction:null,visible:null,path:[],plannedGoal:null,nextPlan:0,nextSense:0,animationTime:0,firePose:0,burstRemaining:0,burstWait:0})
       if(['TRACK','LOCK','FIRE'].includes(m.state)){m.state=m.lastKnown?'INVESTIGATE':'IDLE';m.cooldown=Math.max(m.cooldown,p.fireInterval)}
-      role(m,!m.target.actor.alive?'Death':m.recovery>0?'Hit':'Idle')
+      // Read old v1 captures but never resume a full-body stun.
+      if(m.state==='HIT')m.state=m.lastKnown?'INVESTIGATE':'IDLE'
+      role(m,!m.target.actor.alive?'Death':'Idle')
       m.visual.update(!m.target.actor.alive?m.visual.animation.snapshot?.().duration||3:0)
       m.target.setEnabled(false)
   }
@@ -373,15 +373,15 @@ export function installChapter3Clearance(g,{createVisual,deployments,narrative,o
       const visual=createVisual(),m={id:definition.id,definition,visual,target:null,state:'IDLE',role:null}
       members.push(m);g.scene.add(visual.root)
       m.target=installCharacterTarget(g,visual.instance,{clipFor:role=>visual.clipFor(role),
-        animation:{playClip(index){role(m,index===visual.clipFor('Death')?'Death':'Hit')},stop(){}},
+        animation:{playClip(index){if(index===visual.clipFor('Death'))role(m,'Death')},stop(){}},
         onStop:()=>cancel(m),onChange(){
           if(resetting||!m.target)return
           if(!m.target.actor.alive){m.state='DEAD';m.path=[];record('death',m)}
-          else {m.state='HIT';m.recovery=p.hitRecoverySeconds;m.path=[]}
+          else record('hit',m,{hp:m.target.actor.hp})
           onChange()
         }})
       m.target.actor.id=m.id;m.target.actor.type='clearance'
-      if(combat)m.unregister=combat.register({actor:m.target.actor,kind:'soldier',
+      if(combat)m.unregister=combat.register({actor:m.target.actor,kind:'soldier',committed:()=>shooting(m),
         collider:()=>({position:m.target.actor.pos.clone(),radius:p.radius,height:p.height}),
         eye:()=>m.visual.getEye(),forward:()=>m.visual.getForward()})
     }

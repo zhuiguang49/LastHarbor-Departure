@@ -12,9 +12,9 @@ export function createChapter5Facilities(g,{infrastructure,repairResources,occup
   if(!gate||!gateBox)throw Error('Original Berth 7 ladder gate must exist before CH5 facilities')
   const objectives=Object.fromEntries(g.level.objectives.map(o=>[o.id,o]))
   if(!objectives.relay_b||!objectives.relay_c)throw Error('Original warehouse and fuel relay handles are required')
-  const cabinet=createChapter5RepairAsset(T,repairResources)
+  const cabinet=repairResources.root ?? createChapter5RepairAsset(T,repairResources)
   cabinet.position.fromArray(CH5_REPAIR_SITE.position);cabinet.rotation.y=CH5_REPAIR_SITE.yaw;g.scene.add(cabinet);cabinet.updateMatrixWorld(true)
-  const bounds=new T.Box3().setFromObject(cabinet)
+  const bounds=repairResources.localBounds?.clone().applyMatrix4(cabinet.matrixWorld) ?? new T.Box3().setFromObject(cabinet)
   const cabinetBox=g.physics.addBox(bounds.min,bounds.max,{surface:'metal',tag:'campaign-ch5-repair-cabinet'})
   const relayTarget=(objective,yaw)=>objective.pos.clone().add(new T.Vector3(Math.sin(yaw)*.75,1,Math.cos(yaw)*.75))
   const targets={control:relayTarget(objectives.relay_b,.9*Math.PI/2),fuel:relayTarget(objectives.relay_c,-.2),

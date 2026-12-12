@@ -1,3 +1,4 @@
+import { createSaveStore } from './campaign-save.mjs'
 import { installCampaignM1 } from './campaign-m1.mjs'
 import { createChapterDirector } from './chapter-director.mjs'
 import { applyCampaignEvent } from './campaign-state.mjs'
@@ -10,6 +11,7 @@ import { installCampaignDialogue } from './campaign-dialogue.mjs'
 import { installCampaignPatrols } from './campaign-patrols.mjs'
 import { containsM1Sector, M1_WORLD } from './campaign-layout.mjs'
 import { createChapter2InfectedDirector } from './campaign-ch2-director.mjs'
+import { crossedChapter2Entrance, crossedChapter2Exit, validChapter2Progress } from './campaign-ch2-encounters.mjs'
 import { installChapter2Hints } from './campaign-ch2-hints.mjs'
 import { captureCampaignPlayer, validateCampaignPlayer, restoreCampaignPlayer } from './campaign-player-state.mjs'
 import { installChapter2SafeRooms } from './campaign-ch2-safe-rooms.mjs'
@@ -31,6 +33,8 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
   const root = new T.Group(); root.name = 'campaign-ch1-interactions'; g.scene.add(root)
   let checkpointPending = false, retryRequested = false, previous = null, restoringFlags = null
   let chapterEntry = null, retrySave = null
+  const saves = createSaveStore(validateCheckpoint)
+  let deployed = false, pendingContinue = null
   let gateProgress = 0, gateOpening = false, gateOpen = false, entryCrossed = false, lastCheckpoint = null
   const history = [], holds = { isolation: 0, power: 0, gate: 0 }
   const anchors = Object.fromEntries(['request','isolation','power','gate'].map(id => [id,new T.Vector3(...CH1[id])]))
@@ -72,8 +76,9 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     if (['pistol-acquired','ambush-resolved','power-stable','supplies-acquired','equipment-acquired'].includes(event.type)) checkpointPending = true
     if (['chapter2-crossed','chapter2-intro-read','exit-ammo-hint-handled','echo-lane-entered','safe-room-hint-shown',
       'safe-a-entered','safe-b-entered','safe-c-entered','berth6-entered'].includes(event.type)) checkpointPending = true
-    if (event.type === 'safe-room-hint-shown') {infectedDirector.setEnabled(true);activateAvailableSections()}
-    if (event.type === 'berth6-entered') infectedDirector.finish()
+    // Only the validated physical gate crossing starts the first cohort.
+    if (event.type === 'chapter2-crossed') infectedDirector.setEnabled(true)
+    if (event.type === 'berth6-entered') {infectedDirector.finish();hints.reset()}
     if (['chapter3-crossed','chapter3-intro-read','sniper-threat-resolved','worker-rescued',
       'worker-testimony-completed','chapter3-exited'].includes(event.type)) checkpointPending = true
     if (['chapter4-crossed','chapter4-intro-read','ch4-infected-cleared','p07-read','gate-override-started',
@@ -94,7 +99,6 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     canInteract:()=>director.current().flags.chapter2IntroRead && !dialogue.snapshot().active && !narrative.snapshot().active,
     onCheckpoint:({kind,id})=>{
       if (kind==='enter') emit({type:`safe-${id.at(-1)}-entered`})
-      if (kind==='exit') activateAvailableSections()
       checkpointPending=true
     } })
   const infectedDirector = createChapter2InfectedDirector(g, { ...infected, sectionId:null, enabled:false, safeRooms, staged:true })
@@ -105,10 +109,6 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     onCheckpoint:()=>{checkpointPending=true} }) : null
   const chapter5 = chapter5Available ? installChapter5Runtime(g,equipment,{systems,narrative,infected,personnel:chapter3Resources.personnel,combatEnabled:chapter5Combat,fuelEnabled:chapter5Fuel,repairResources,endingEnabled:chapter5Ending,
     flags:()=>restoringFlags||director.current().flags,emit,onCheckpoint:()=>{checkpointPending=true} }) : null
-  function activateAvailableSections() {
-    for(const room of safeRooms.capture().rooms)if(room.forwardExited&&room.id!=='ch2.safe.c')
-      infectedDirector.activateSection(room.id==='ch2.safe.a'?'ch2.s2':'ch2.s3')
-  }
   const hints = installChapter2Hints(g, { flags:()=>director.current().flags,emit,
     exitConsumed:()=>supplies.snapshot().exitConsumed,
     blocked:()=>dialogue.snapshot().active || narrative.snapshot().active,
@@ -118,7 +118,7 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     gate.position.y = gateProgress * 4.6
     gateBox.min.y = gate.position.y; gateBox.max.y = gate.position.y + 4.2
   }
-  function checkpoint() {
+  function checkpoint(savedEntryRestore=false) {
     if (!g.player.alive) return false
     director.checkpoint({ map:map.capture(), player:captureCampaignPlayer(g.player), runTime:g.game.run.time,
       equipment:equipment.capture(), supplies:supplies.snapshot(), guard:guard.snapshot(), patrols:patrols.snapshot(), power:power.snapshot(),
@@ -128,12 +128,16 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
       ...(chapter5 ? {chapter5:chapter5.capture()} : {}),
       gate:{ progress:gateProgress, opening:gateOpening, open:gateOpen, crossed:entryCrossed } })
     // Later interactions save progress but never move the death-retry anchor.
-    // Chapter identity comes from the director, even before map.update at a seam.
+    // Chapter identity comes from the director, independent of return trips.
     if (!chapterEntry || chapterEntry.state.currentChapter !== director.current().currentChapter) {
       chapterEntry = director.snapshot().checkpoint
       const player=chapterEntry.runtime.player
       player.velocity=[0,0,0];player.lastSafe=[...player.position]
       player.speed=0;player.sprinting=false;player.ads=0;player.motion.jumpBuffer=0
+      if (deployed && !savedEntryRestore && !(chapter3Trial || chapter4Trial || chapter5Trial)) {
+        const result=saves.write(chapterEntry)
+        g.events.emit('campaign:save',{status:result.status,chapter:chapterEntry.state.currentChapter,savedAt:result.savedAt})
+      }
     }
     lastCheckpoint = director.current().objective
     checkpointPending = false
@@ -173,23 +177,16 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
       gateState.open!==(gateState.progress===1) || gateState.open && gateState.opening) invalid()
     if (!supply || !['consumed','exitConsumed','flashlightOwned','on'].every(key=>typeof supply[key]==='boolean') ||
       supply.flashlightOwned!==supply.consumed || supply.on && !supply.flashlightOwned) invalid()
-    const activeSections=flags.safeRoomHintShown?['ch2.s1',...(roomState.rooms.find(room=>room.id==='ch2.safe.a').forwardExited?['ch2.s2']:[]),
-      ...(roomState.rooms.find(room=>room.id==='ch2.safe.b').forwardExited?['ch2.s3']:[])]:[]
-    if (JSON.stringify(saved.infected.activeSections)!==JSON.stringify(activeSections) || saved.infected.finished!==flags.berth6Reached) invalid()
-    if (saved.infected.enabled!==(gateState.crossed&&flags.safeRoomHintShown&&!flags.berth6Reached) || gateState.crossed!==flags.chapter2Entered ||
+    if (!validChapter2Progress(saved.infected,flags,new T.Vector3().fromArray(saved.player.position))) invalid()
+    if (gateState.crossed!==flags.chapter2Entered ||
       flags.chapter2IntroRead && !gateState.crossed || flags.suppliesAcquired!==supply.consumed ||
       flags.power5Stable!==(powerState.power==='ON') || flags.corridorAccessOpen!==gateState.open ||
       gateState.crossed && (!saved.patrols.finished || saved.guard.stage!=='resolved') ||
       ['pistol','rifle','knife'].some(id=>flags[`${id}Owned`]!==saved.equipment.slots[id].owned)) invalid()
-    // Validate the saved capsule against the saved door heights, not the doors
-    // in the failed attempt. All other native collision boxes are unchanged.
-    const doors=new Map(safeRooms.snapshot().rooms.flatMap(room=>room.doors.map(door=>[door.id,door])))
-    const geometry=safeRooms.snapshot().doorGeometry, proposed=new Map()
-    for (const room of roomState.rooms) for (const door of room.doors) {
-      const live=doors.get(door.id),min=[...live.min]
-      min[1]=geometry.floor+(geometry.openBottom-geometry.floor)*door.progress
-      proposed.set(door.id,{min:new T.Vector3(...min),max:new T.Vector3(...live.max)})
-    }
+    // Restored capsules must clear both panels at the saved horizontal offset.
+    const proposed=new Map()
+    for(const room of roomState.rooms)for(const door of room.doors)
+      for(const [tag,bounds] of safeRooms.savedDoorBounds(door))proposed.set(tag,bounds)
     proposed.set('campaign-ch1-maintenance-gate',{min:new T.Vector3(-60.15,gateState.progress*4.6,-291),
       max:new T.Vector3(-59.85,gateState.progress*4.6+4.2,-279)})
     if (chapter3) {
@@ -216,7 +213,7 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     infectedDirector.setEnabled(false)
     chapter4?.reset(savedState?.flags.chapter4Completed ? saved.chapter4 : undefined)
     chapter5?.reset()
-    dialogue.reset(); map.reset(saved?.map); power.reset(); environment.reset()
+    dialogue.reset(); map.reset(saved?.map,saved?.player.position); power.reset(); environment.reset()
     g.enemies.clear(); g.game.run.queue.length = 0
     guard.reset(saved?.guard); patrols.reset(saved?.patrols); supplies.reset(saved?.supplies)
     // Restore entry radio/mission state, without merging the failed attempt.
@@ -265,11 +262,12 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     const rooms=safeRooms.capture()
     for(const room of rooms.rooms){room.entered=true;room.consumed=true;room.forwardExited=true}
     safeRooms.restore(rooms)
-    infectedDirector.setEnabled(true);activateAvailableSections()
+    infectedDirector.setEnabled(true)
     const kit=equipment.capture()
     for(const id of ['rifle','pistol','knife']){kit.slots[id].owned=true;kit.pickupEnabled[id]=false}
     kit.activeWeapon='rifle';equipment.restore(kit)
     g.player.reset({pos:new T.Vector3(-61.5,0,-190),yaw:-Math.PI/2})
+    infectedDirector.observePosition(g.player.pos)
     environment.setPower('ON');environment.setEnabled(false)
     checkpointPending=true;previous=null
   }
@@ -319,10 +317,20 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     retryRequested=false;retrySave=null
     narrative.cancelChapter2();narrative.cancelChapter3?.();narrative.cancelChapter4?.();narrative.cancelChapter5?.();narrative.cancelChapter5Power?.();hints.reset()
     try {
-      if (saved) director.retry(restoreWorld,saved)
+      if (saved) {
+        director.retry(restoreWorld,saved)
+        // A title restored in the same tab may still have read flags from
+        // the previous run. Keep the briefing gate in sync with this entry.
+        for (const id of [4,5]) narrative.markChapterRead?.(id,saved.state.flags[`chapter${id}IntroRead`])
+        if (pendingContinue) {
+          chapterEntry=pendingContinue
+          pendingContinue=null
+          history.length=0
+        }
+      }
       else {chapterEntry=null;narrative.markChapterRead?.(4,false);narrative.markChapterRead?.(5,false);restoreWorld(null);director.reset();if(chapter5Trial)seedChapter5Trial();else if(chapter4Trial)seedChapter4Trial();else if(chapter3Trial)seedChapter3Trial()}
       narrative.setReplayProgress?.(director.current().flags)
-      checkpoint()
+      checkpoint(!!saved)
     } catch (error) {
       restoringFlags=null
       infectedDirector.setEnabled(false);g.player.enabled=false
@@ -342,6 +350,31 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     if (director.current().flags.campaignCompleted) chapter3Trial=chapter4Trial=chapter5Trial=false
     chapter5?.ending?.reset()
     return retryRequested || chapter3Trial || chapter4Trial || chapter5Trial
+  }
+  // Native start always goes through this preflight before resetting the world.
+  function prepareStart(retry) {
+    deployed=true
+    if (!pendingContinue) return prepareReset(retry)
+    validateCheckpoint(pendingContinue)
+    retryRequested=true
+    retrySave=pendingContinue
+    return true
+  }
+  function continueGame() {
+    if (g.game.state!=='title') return false
+    const result=saves.read()
+    if (result.status!=='ready') return false
+    // Another tab can advance from CH1 while this tab is on the title screen.
+    // Recheck both the screen and the entry after any outstanding download.
+    if (result.entry.state.currentChapter!=='CH1' && repairResources?.preload && !repairResources.loaded)
+      return repairResources.preload().then(continueGame)
+    pendingContinue=result.entry
+    try {
+      g.audio.resume()
+      g.input.requestLock()
+      g.game.start({skipIntro:true})
+      return true
+    } finally {pendingContinue=null}
   }
   function nearby(position) {
     const p = g.player.pos, dx = position.x-p.x, dz = position.z-p.z, distance = Math.hypot(dx,dz)
@@ -425,7 +458,6 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     if (power.state.power === 'ON' && emit({type:'power-stable'})) {
       patrols.activate()
       g.hud.radio('应急电网已恢复。自动巡防单位正在进入五号泊位。',6)
-      g.hud.message('守卫正在增援。前往东北侧仓库领取武器与照明装备。',7)
     }
     patrols.update(dt)
     if (gateOpening) {
@@ -435,10 +467,10 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     const p = g.player.pos
     // The capsule can clear the rising door before the animation finishes.
     // Retain that real crossing so ordered completion never requires a recross.
-    if (!entryCrossed && previous && (gateOpen || gateOpening) && previous.x >= -60 && p.x < -60 &&
-      p.z > -291 && p.z < -279 && Math.abs(p.y) < .5 && p.distanceTo(previous) < 4) {
+    if (!entryCrossed && (gateOpen || gateOpening) && crossedChapter2Entrance(previous,p)) {
       entryCrossed = true; patrols.finish()
       emit({type:'chapter2-crossed'})
+      map.update(dt)
       previous = p.clone()
       checkpoint()
       openChapter2()
@@ -448,14 +480,18 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     environment.setPower(power.state.power); environment.setEnabled(containsM1Sector('berth-5',p)); environment.update(dt)
     map.update(dt); supplies.update(dt)
     safeRooms.update(dt)
-    if (entryCrossed && previous && previous.x<=-60 && p.x>-60 && p.z>-196 && p.z<-184 &&
-      Math.abs(p.y)<.5 && p.distanceTo(previous)<4 && emit({type:'berth6-entered'})) {
+    if (entryCrossed && !director.current().flags.berth6Reached) {
+      if (infectedDirector.observePosition(p)) checkpointPending=true
+      // Purge pre-shelter memories before a pending entry / supply checkpoint.
+      if (checkpointPending) infectedDirector.syncProtection()
+    }
+    if (entryCrossed && crossedChapter2Exit(previous,p) && emit({type:'berth6-entered'})) {
       g.hud.message('第二章完成 · 已抵达六号泊位',8)
       if (chapter3 && emit({type:'chapter3-crossed'})) {
         previous=p.clone();checkpoint();openChapter3();return
       }
     }
-    hints.update(dt)
+    if (!director.current().flags.berth6Reached) hints.update(dt)
     if (chapter3) {
       chapter3.update(dt)
       if (chapter3.observeExit(previous,p) && chapter4 && emit({type:'chapter4-crossed'})) {
@@ -495,7 +531,16 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
   document.querySelector('.m-premise').textContent = chapter5Ending ? (chapter5Trial ? '第五章 · 七号泊位：今夜离港。恢复供电、仓库授权和燃油输送，修复73%故障；燃油满后前往工作艇登船点按E离港。仓库外与维修柜旁弹药箱每10秒恢复。' : '灾变第七日，失联的港区应急技术员必须穿过五号泊位、黑箱堆场、六号泊位与封锁线，寻找七号泊位最后一艘工作艇。WASD移动，E互动，P暂停。') : chapter5Trial && chapter5Fuel ? '第五章 · 七号泊位燃油任务。供电后等待仓库开放，操作控制机关解除工作艇封锁，再开启码头燃油阀。输送故障后前往入口右侧维修柜；仓库旁和维修柜旁弹药箱每10秒恢复。E互动，P暂停。' : chapter5Trial && chapter5Combat ? '第五章 · 七号泊位混战。入口补弹后启动中央供电，确认两页报幕的继续行动；四类敌人开始交战，仓库60秒后开启。每次死亡5秒后安全随机补位；E互动，P暂停。' : chapter5Trial ? '第五章 · 七号泊位：今夜离港。向东进入七号泊位，入口补弹后启动中央应急供电。读完两页短报幕，等待60秒仓库安全联锁完成；E互动，P暂停。' : chapter4Trial ? '第四章 · 封锁线：第七区控制中心。向西穿过连接口，清除五只感染者；在安全门旁按 E 读取机密档案，最后一页 Enter 开始60秒权限覆盖。门旁弹药箱每15秒可补满已持枪械。1 步枪 / 2 手枪 / 3 刀，Ctrl 蹲，Q 手电。' : chapter3Trial ? '第三章 · 六号泊位：清除命令。快速试玩从黑箱出口开始：走向灯光，利用掩体或货柜绕行营救许工；按 E 主动交谈，取得凭据后前往第七区连接口。1 步枪 / 2 手枪 / 3 刀，Ctrl 蹲，Q 手电，E 互动。' :
     '第一章 · 五号泊位：最后的守卫。搜索安保亭，在中央作业区请求护送，恢复供电，进入仓库领取装备，再穿越巡防区前往黑箱堆场。'
   document.querySelector('.m-tag').textContent = chapter5Trial || chapter4Trial ? '07' : chapter3Trial ? '06' : '05'
-  return { update, interact, reset, prepareReset, chapter3, chapter4, chapter5, reinforcementEnabled:false,
+  return { update, interact, reset, prepareReset:prepareStart, chapter3, chapter4, chapter5, reinforcementEnabled:false,
+    readSave:saves.read,continueGame,infectedMetrics:infectedDirector.getMetrics,
+    viewStats:()=>({chapter:director.current().currentChapter,sector:map.getSector(),
+      visibleChunks:map.world.chunks.filter(c=>c.root.visible).length,totalChunks:map.world.chunks.length}),
+    navigationState:()=>{
+      const chapter=director.current()
+      return {chapter,power:power.state.power,gateOpening,exitConsumed:supplies.snapshot().exitConsumed,
+        dialogue:dialogue.snapshot().active,narrative:narrative.snapshot().active,
+        safeRooms:chapter.currentChapter==='CH2'?safeRooms.capture().rooms:[]}
+    },
     snapshot:()=>({ ...map.snapshot(), storyCompleted:!!director.current().flags.campaignCompleted, entry:chapter5?(chapter5Ending?'campaign-m5-c':chapter5Fuel?'campaign-m5-b':chapter5Combat?'campaign-m5-a1':'campaign-m5-a0'):chapter4?'campaign-m4':chapter3?'campaign-m3':'campaign-m2', ...(chapter3?{stage:'M3-B',chapter3Trial,chapter3:chapter3.snapshot()}:{}), ...(chapter4?{stage:'M4-B',chapter4Trial,chapter4:chapter4.snapshot()}:{}), ...(chapter5?{stage:chapter5Ending?'M5-C':chapter5Fuel?'M5-B':chapter5Combat?'M5-A1':'M5-A0',chapter5Trial,chapter5:chapter5.snapshot()}:{}), entrySnapshot:chapterEntry, chapter:director.snapshot(),
       power:power.snapshot(), guard:guard.snapshot(), dialogue:dialogue.snapshot(), patrols:patrols.snapshot(), supplies:supplies.snapshot(), lighting:environment.snapshot(),
       infected:infectedDirector.snapshot(), safeRooms:safeRooms.snapshot(),

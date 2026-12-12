@@ -1,3 +1,5 @@
+import { bindLocalizedTexture } from './i18n.mjs'
+
 // Small, purpose-specific aftermath props; source prop materials remain borrowed.
 export function createAftermathProps(g) {
   const T = g.THREE, root = new T.Group(), ownedMaterials = [], textures = [], geometries = new Set(), lights = []
@@ -80,11 +82,13 @@ export function createAftermathProps(g) {
   prop('toolbox_cart', [-7.1, .034, -25.4], [0, .25, Math.PI / 2], 674)
   function documentTexture() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 384; const ctx = c.getContext('2d')
-    ctx.fillStyle = '#b7b19c'; ctx.fillRect(0, 0, 256, 384); ctx.fillStyle = '#3a423f'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('撤离保障 / 07', 20, 38)
-    ctx.font = '11px sans-serif'; ctx.fillText('2029.11.16   最后一次转运', 20, 63)
-    for (let i = 0; i < 10; i++) { ctx.strokeStyle = '#777a6e'; ctx.strokeRect(20, 85 + i * 23, 12, 12); ctx.fillRect(45, 90 + i * 23, 130 - (i % 3) * 21, 2) }
-    ctx.fillStyle = '#6a4335'; ctx.fillText('联络中断 · 留守待命', 38, 348)
     const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; textures.push(map)
+    bindLocalizedTexture(g, map, t => {
+      ctx.fillStyle = '#b7b19c'; ctx.fillRect(0, 0, 256, 384); ctx.fillStyle = '#3a423f'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(t('sign.evacuation'), 20, 38, 200)
+      ctx.font = '11px sans-serif'; ctx.fillText(t('sign.lastTransport'), 20, 63, 200)
+      for (let i = 0; i < 10; i++) { ctx.strokeStyle = '#777a6e'; ctx.strokeRect(20, 85 + i * 23, 12, 12); ctx.fillRect(45, 90 + i * 23, 130 - (i % 3) * 21, 2) }
+      ctx.fillStyle = '#6a4335'; ctx.fillText(t('sign.standby'), 38, 348, 200)
+    })
     const m = mat(0xffffff, .9); m.map = map; m.side = T.DoubleSide; return m
   }
   const documentMat = documentTexture()

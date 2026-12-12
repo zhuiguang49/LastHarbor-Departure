@@ -49,7 +49,7 @@ function mission(state) {
       state.currentChapter === 'CH5' ? (state.flags.chapter5Boarded ? '工作艇正在离港' : '七号泊位 · 恢复中央应急供电并进入仓库') :
       state.currentChapter === 'CH4' ? chapter4Objective(state.flags) :
       state.currentChapter === 'CH3' ? chapter3Objective(state.flags) :
-      state.currentChapter === 'CH2' ? (state.flags.chapter2IntroRead ? '穿过黑箱货道与应急安全室 · 前往六号泊位' : '第二章 · 黑箱堆场：没有灯的路') :
+      state.currentChapter === 'CH2' ? (state.flags.chapter2IntroRead ? '穿过黑箱货道 · 前往六号泊位' : '第二章 · 黑箱堆场：没有灯的路') :
       state.flags.power5Stable && remaining.length ? `前往五号仓库深处 · 领取${remaining.join('、')}` : next[2]
   return Object.freeze({ ...state, flags: Object.freeze(state.flags), objective })
 }
@@ -106,6 +106,12 @@ export function applyCampaignEvent(state, event) {
     return mission({ ...state,sniperResolution:event.method,flags:{ ...state.flags,sniperThreatResolved:true } })
   }
   if (state.status !== 'active') return state
+  // The yard remains physically accessible from Berth 6. A first visit
+  // during a return trip must still agree with the room's captured facts.
+  if (state.flags.chapter2IntroRead && ['CH2','CH3'].includes(state.currentChapter)) {
+    const visit = { 'safe-a-entered':'safeAVisited','safe-b-entered':'safeBVisited','safe-c-entered':'safeCVisited' }[event?.type]
+    if (typeof visit==='string' && !state.flags[visit]) return mission({...state,flags:{...state.flags,[visit]:true}})
+  }
   if (state.currentChapter === 'CH5') {
     if (['chapter5-boarded','chapter5-ending-finished'].includes(event?.type)) {
       if (!['blackboxEntered','berth6Reached','chapter3Completed','chapter4Completed','accessCredentialObtained',
@@ -169,12 +175,11 @@ export function applyCampaignEvent(state, event) {
       return mission({ ...state,flags:{ ...state.flags,chapter2IntroRead:true,chapter2IntroSkipped:event.skipped } })
     }
     const flag = { 'exit-ammo-hint-handled':'exitAmmoHintHandled', 'echo-lane-entered':'echoLaneEntered',
-      'safe-room-hint-shown':'safeRoomHintShown', 'safe-a-entered':'safeAVisited', 'safe-b-entered':'safeBVisited',
-      'safe-c-entered':'safeCVisited', 'berth6-entered':'berth6Reached' }[event?.type]
+      'safe-room-hint-shown':'safeRoomHintShown', 'berth6-entered':'berth6Reached' }[event?.type]
     if (flag) {
       if (!state.flags.chapter2IntroRead || state.flags[flag] ||
         flag === 'safeRoomHintShown' && (!state.flags.echoLaneEntered || !state.flags.exitAmmoHintHandled) ||
-        flag === 'berth6Reached' && (!state.flags.blackboxEntered || !state.flags.safeCVisited)) return state
+        flag === 'berth6Reached' && !state.flags.blackboxEntered) return state
       return mission({ ...state,status:flag === 'berth6Reached' ? 'completed' : state.status,flags:{ ...state.flags,[flag]:true } })
     }
   }

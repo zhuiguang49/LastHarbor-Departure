@@ -1,11 +1,20 @@
 import { SNIPER_CONFIG } from './campaign-ch3-sniper-config.mjs'
 
-// The observation sector stays anchored to the tower, not the actor's last
-// tracking rotation. Only visible body samples leave this function.
+// A finite cone follows the watch animation. Only an unobstructed sample
+// in the current cone can initiate a tracking animation.
 export function createSniperPerception(g, { getEye, getMuzzle }, config=SNIPER_CONFIG) {
   const T=g.THREE, forward=new T.Vector3(-Math.sin(config.yaw),0,-Math.cos(config.yaw))
   const threshold=Math.cos(config.horizontalFovDegrees*Math.PI/360)
-  let samples=0,visibleSamples=0
+  let samples=0,visibleSamples=0,yaw=config.yaw
+  function face(angle) {
+    yaw=Math.atan2(Math.sin(angle),Math.cos(angle))
+    forward.set(-Math.sin(yaw),0,-Math.cos(yaw))
+    return yaw
+  }
+  function scan(dt) {
+    if(!(dt>0&&Number.isFinite(dt)))return yaw
+    return face(yaw+dt*Math.PI/3)
+  }
   function clear(from,to) {
     const direction=to.clone().sub(from),distance=direction.length()
     if(distance<1e-5)return false
@@ -32,5 +41,5 @@ export function createSniperPerception(g, { getEye, getMuzzle }, config=SNIPER_C
     }
     return null
   }
-  return {getVisibleTarget,snapshot:()=>({samples,visibleSamples,yaw:config.yaw,horizontalFovDegrees:config.horizontalFovDegrees,range:config.range})}
+  return {getVisibleTarget,scan,face,snapshot:()=>({samples,visibleSamples,yaw,horizontalFovDegrees:config.horizontalFovDegrees,range:config.range})}
 }

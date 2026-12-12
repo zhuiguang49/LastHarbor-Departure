@@ -1,3 +1,5 @@
+import { influenceRadii, poseBounds } from './character-ray-bounds.mjs'
+
 // One wrapper per native enemy manager, independent of target release order.
 // Native rifle/P12/knife still own world-first rays and the single damage call.
 const registries=new WeakMap()
@@ -5,6 +7,7 @@ function targetRegistry(g) {
   let registry=registries.get(g.enemies)
   if(registry)return registry
   const original=g.enemies.raycast,targets=new Set(),ray=new g.THREE.Raycaster()
+  const box=new g.THREE.Box3(),entry=new g.THREE.Vector3()
   const stats={queries:0,wallRays:0,meshRays:0}
   function raycast(origin,dir,range=300) {
     stats.queries++
@@ -16,13 +19,16 @@ function targetRegistry(g) {
     const wallLimit=wall?Math.max(0,wall.dist-.001):range
     if(nearest && nearest.dist>wallLimit)nearest=null
     let limit=Math.min(range,nearest?.dist??Infinity,wallLimit)
-    for(const {instance,actor} of live) {
-      instance.root.updateMatrixWorld(true);instance.skeleton.update()
-      // Pose bounds belong to the mesh, not the shared bind-pose geometry.
-      // The sphere is sufficient for SkinnedMesh's broad phase; no second
-      // full-vertex bounding-box pass for each actor.
-      instance.mesh.computeBoundingSphere()
-      ray.set(origin,dir);ray.near=0;ray.far=limit;stats.meshRays++
+    ray.set(origin,dir);ray.near=0
+    for(const {instance,actor,radii} of live) {
+      instance.root.updateMatrixWorld(true)
+      if(radii){
+        poseBounds(box,instance.skeleton.bones,radii)
+        if(!box.containsPoint(origin)&&(!ray.ray.intersectBox(box,entry)||entry.distanceToSquared(origin)>limit*limit))continue
+      }
+      // Only candidates pay for the original per-vertex sphere and exact mesh ray.
+      instance.skeleton.update();instance.mesh.computeBoundingSphere()
+      ray.far=limit;stats.meshRays++
       const hit=ray.intersectObject(instance.mesh,false)[0]
       if(!hit || hit.distance>=limit)continue
       nearest={dist:hit.distance,point:hit.point.clone(),normal:dir.clone().negate(),enemy:actor,part:'body'}
@@ -35,13 +41,22 @@ function targetRegistry(g) {
   return registry
 }
 
-export function installCharacterTarget(g, instance, { animation, clipFor = () => null, onChange = () => {}, onAttack = () => {}, onStop = () => {}, moveCapsule = (...args) => g.physics.moveCapsule(...args), canAttack = () => true, opponent = () => g.player } = {}) {
+// The renderer borrows the same active registry as the hit-test adapter.
+// Include disabled actors and corpses when they are still drawn.
+export function forEachCharacter(g, visit) {
+  const registry = registries.get(g.enemies)
+  if (registry) for (const {instance,radii} of registry.targets) {
+    if (radii && instance.root.visible) visit(instance,radii)
+  }
+}
+
+export function installCharacterTarget(g, instance, { animation, clipFor = () => null, interruptOnHit = false, onChange = () => {}, onAttack = () => {}, onStop = () => {}, moveCapsule = (...args) => g.physics.moveCapsule(...args), canAttack = () => true, opponent = () => g.player } = {}) {
   const T=g.THREE, velocity=new T.Vector3(), direction=new T.Vector3(),events=[]
   let attack=null, attackOpponent=null, disposed=false, enabled=true
-  const record=(type,data={}) => {
+  const record=(type,data={},notify=true) => {
     events.push({type,time:g.game.run.time,position:instance.root.position.toArray(),...data})
     if(events.length>256)events.shift()
-    onChange()
+    if(notify)onChange()
   }
   const playable=() => enabled && !disposed && actor.alive && actor.active && g.game.state==='playing' && g.player.alive
   function playRole(role) {
@@ -49,19 +64,30 @@ export function installCharacterTarget(g, instance, { animation, clipFor = () =>
     if(Number.isInteger(clip))animation.playClip(clip,{loop:false,fade:.1,restart:true})
     else animation.stop()
   }
-  function cancelAttack() { if(attack){record('attack-cancelled');attack=null}attackOpponent=null;velocity.set(0,0,0);onStop() }
+  function cancelAttack() {
+    const pending=attack
+    attack=attackOpponent=null;velocity.set(0,0,0)
+    if(pending)record('attack-cancelled',{},actor.alive)
+    onStop()
+  }
   const actor={id:'b1a-single-infected',type:'infected',pos:instance.root.position,hp:200,alive:true,active:true,
     damage(amount,point,dir,part) {
       if(!playable() || !(amount>0) || !Number.isFinite(amount))return false
-      cancelAttack();actor.hp=Math.max(0,actor.hp-amount)
-      record('hit',{amount,hp:actor.hp,point:point.toArray(),part})
-      if(actor.hp>0){playRole('Hit');return false}
-      actor.alive=false;actor.active=false;playRole('Death')
+      actor.hp=Math.max(0,actor.hp-amount)
+      // Only the clip preview opts into a full-body reaction. Campaign attacks
+      // and their voice, pose and contact window survive ordinary damage.
+      const lethal=actor.hp===0
+      if(lethal)actor.alive=actor.active=false
+      if(lethal||interruptOnHit)cancelAttack()
+      // Publish a single coherent terminal state to checkpoint subscribers.
+      record('hit',{amount,hp:actor.hp,point:point.toArray(),part},!lethal)
+      if(!lethal){if(interruptOnHit)playRole('Hit');return false}
+      playRole('Death')
       record('death');g.events.emit('enemy:killed',{enemy:actor,type:actor.type,pos:actor.pos.clone()})
       return true
     },
   }
-  const registry=targetRegistry(g),registration={instance,actor,playable}
+  const registry=targetRegistry(g),registration={instance,actor,playable,radii:influenceRadii(T,instance)}
   registry.targets.add(registration)
   function beginAttack({clip,duration,contactStart,contactEnd,damage=15,range=1.65,lungeSpeed=0}) {
     const victim=opponent()
@@ -113,7 +139,7 @@ export function installCharacterTarget(g, instance, { animation, clipFor = () =>
   }
   const onState=({state}) => {if(state!=='playing')cancelAttack()}
   g.events.on('game:state',onState);g.events.on('player:dead',cancelAttack)
-  return {actor,beginAttack,cancelAttack,update,
+  return {actor,beginAttack,cancelAttack,update,isAttacking:()=>!!attack,
     setEnabled(value){cancelAttack();enabled=!!value;actor.active=enabled&&actor.alive},
     restoreState({hp,alive}) {
       if(!Number.isFinite(hp)||hp<0||hp>200||typeof alive!=='boolean'||alive!==(hp>0))throw Error('Invalid character target state')
