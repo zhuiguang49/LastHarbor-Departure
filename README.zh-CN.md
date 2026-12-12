@@ -1,106 +1,28 @@
 # 末港：今夜离港
 
-[English](README.md) | 简体中文
+[English](README.md) · 简体中文
 
-> 一座港口，最后一艘船。不会再有救援到来。
+**[在线试玩](https://lastharbor.zhuiguang.tech/)** · [实机视频（1 分 14 秒）](docs/media/gameplay.mp4) · [本地运行](#本地运行) · [v1.1.5 更新记录](CHANGELOG.md)
 
-**一款设定于雨夜工业港口的五章第一人称生存恐怖游戏。躲过感染者与敌对安保力量，重启港务设施，在天亮前寻找离开的路。**
+[![点击进入《末港：今夜离港》](docs/media/last-harbor-title.jpg)](https://lastharbor.zhuiguang.tech/)
 
-**[在线试玩](https://lastharbor.zhuiguang.tech/)** · [本地部署](#本地运行)
+**2029 年，紫金港 · 灾变第七天 · 23:47**
 
-打开页面即可在右上角选择 **简体中文 / English**，加载时也能切换。推荐使用支持 WebGL 2 的桌面浏览器，开启硬件加速，配合键盘和鼠标游玩。
+你是一名与队伍失散的应急维修员，在漆黑的货运港区独自醒来。撤离已经中断，远处的广播却还在一遍遍宣告，最后一艘船即将从七号泊位离港。
 
-[![《末港：今夜离港》标题画面](docs/media/last-harbor-title.jpg)](https://lastharbor.zhuiguang.tech/)
+《末港：今夜离港》是一款**五章单人第一人称生存恐怖游戏**。穿过漆黑的集装箱堆场，重启沿途的港务设施，在天亮前赶到码头。感染者和清场人员也会互相攻击。有时，等他们交上手再动身，反而能走得更远。
 
-## v1.1 新增内容
+## 第一次进入港区
 
-**[v1.1.4 更新记录](CHANGELOG.md)** · 七号泊位的感染者、机械猎狗和清场人员现在能绕过货柜，一路追到围栏和码头边缘。
+建议使用**支持 WebGL 2 且开启硬件加速的桌面浏览器**，配合键盘和鼠标游玩。加载时就能在右上角选择 **简体中文** 或 **English**，进入游戏后也可以在设置中切换。
 
-- **自己选路。** 按 **M** 查看地图和任务记录。金色菱形标出目的地，蓝色加号标出补给。地图不预设路线。
-- **更有余地的开局。** 第二章进入货道后才会惊动第一批感染者。你可以先折返补给，也可以绕过三座岗亭。
-- **高处也有追兵。** 七号泊位的感染者会沿货柜和仓库的楼梯追上来。跳跃或站上箱子时，它们仍会追踪你。
-- **中英双语与画面设置。** 标题页和暂停菜单都能切换语言、引导强度和鼠标模式。自动画质可选 30 或 60 FPS 目标。
+- **认路**　用 **WASD** 移动，鼠标转向，**Q** 开关手电，**E** 交互。按 **M** 查看地图和任务。金色菱形标记目标，蓝色十字标记补给，路线由你决定。
+- **避险**　第二章有三座带绿色十字的白色岗亭。开门走进去可以补给，也能暂时甩开追兵。你可以绕过任意一座岗亭。
+- **存档**　每章开始时，浏览器会自动保存当时的装备和进度。继续游戏或重试会回到该章入口。存档按浏览器和站点分别保存，清除网站数据会删除存档。
+- **画面**　自动画质可选 30 或 60 FPS 目标。按 **F3** 查看性能数据，导出本地报告的方法见[画面设置](docs/GRAPHICS.md)。
 
-## 游戏简介
-
-《末港：今夜离港》（Last Harbor: Departure）是一款完整的单人生存恐怖游戏。你将在封锁的货运港口度过一个漫长的夜晚，穿过狭窄货道、开阔堆场与工业控制廊道。弹药有限，而那些仍在运转的机器，似乎还在听从某个人的命令。
-
-五个章节构成连续战役，章节报幕、人物对白、无线电与 HUD 信息共同推进故事，直到旅程结束。设置面板里保留了语言切换、操作说明和项目介绍。已经完成的章节可在暂停菜单中回看报幕。
-
-本作基于 **[Felix Rieseberg](https://github.com/felixrieseberg) 发起的 Claude Fable 5.2 实验游戏 Saltline** 扩展与改编，延续了原作的港口环境、核心渲染及游戏技术基础。原作、汉化版本与新增素材的完整署名见 [CREDITS.md](CREDITS.md)。
-
-## 背景故事
-
-**2029 年，紫金港**，一艘失联的远洋货轮靠岸后，异常感染逐渐扩散，繁忙的工业港口被紧急封锁。撤离中断，通讯沉寂，留下的只有暴雨和反复播放的广播。
-
-灾变第七日，23:47。你是一名与队伍失散的应急维修技术人员，独自在黑暗的货运港区醒来。远处，七号泊位仍在宣告最后一班船即将离港。
-
-要走到海边，你必须穿过断电的货道与封锁区，让停摆的港务设施重新运转。广播指向的是生路，还是另一个陷阱？在天亮之前，你只能亲自去确认。
-
-### 五个章节
-
-| 章节 | 雨夜一瞥 |
-| --- | --- |
-| **CHAPTER 01 — 五号泊位：最后的守卫** | 撤离结束后，熟悉的装卸道路也变得陌生。仅有的几束灯光，仍在雨幕中闪烁。 |
-| **CHAPTER 02 — 黑箱堆场：没有灯的路** | 集装箱将道路挤成狭窄的缝隙。每一次转弯之后，黑暗都会抹去远处的方向。 |
-| **CHAPTER 03 — 六号泊位：清除命令** | 高杆灯下，开阔的水泥地几乎没有藏身之处。每一段暴露的道路，都显得格外漫长。 |
-| **CHAPTER 04 — 封锁线：第七区控制中心** | 围栏与工业廊道收紧了通向海边的路。这里的设备更加安静，却从未真正停止运转。 |
-| **CHAPTER 05 — 七号泊位：今夜离港** | 仓库与暴雨遮住了港口的边缘。在它们之后，也许就是不再受围栏阻挡的海面。 |
-
-## 游戏特色
-
-- **第一人称生存体验。** 使用步枪、P12 手枪与匕首，管理弹药，借助集装箱、车辆和工业设施构成的实体掩体，在近距离完成拾取与操作。
-- **雨夜工业港口。** 集装箱堆垛、龙门吊、仓库与港务机械置于暴雨和工业照明之下，湿地面反射灯光，海面在码头外起伏。
-- **完整五章剧情。** 报幕、人物对白、企业无线电与 HUD 叙事，串起穿越港区的逃生旅程。
-- **不同类型的威胁。** 感染者、武装清场人员、机械猎狗、无人机和狙击手，让距离、掩体与空间选择有不同意义。
-- **多阵营战斗。** 后期遭遇中，感染者与安保力量能够真实相互攻击。观察战局，寻找混战中短暂出现的移动机会。
-- **让设施成为生路。** 供电、仓库门禁、权限覆盖与燃油输送，都是港口设施与生存过程的一部分。
-- **桌面浏览器运行。** 基于 Three.js 与 WebGL 2，使用键盘和鼠标游玩，无需安装独立游戏客户端。
-
-## 实机视频
-
-[观看实机游玩视频 — 1 分 14 秒](docs/media/gameplay.mp4)
-
-## 本地运行
-
-需要 **Git、Node.js 20 或更高版本和 npm**。在终端中依次运行以下命令。
-
-```sh
-git clone https://github.com/zhuiguang49/LastHarbor-Departure.git
-cd LastHarbor-Departure
-npm ci
-npm run dev
-```
-
-打开 [http://127.0.0.1:4181/](http://127.0.0.1:4181/)，选择「开始行动」。保持终端运行，按 **Ctrl+C** 停止服务器。端口被占用时，在 macOS 或 Linux 上运行 `HARBOR_PORT=4182 npm run dev`，改用 [4182 端口](http://127.0.0.1:4182/)。
-
-`npm run dev` 会构建一次并启动预览。修改源码后，停止服务器并重新执行该命令。仅重新启动已有构建时可用 `npm start`。本地与在线试玩的存档相互独立，切换端口也会使用另一份存档。
-
-### 回到港区
-
-每章开始时，游戏会在当前浏览器里自动存档。标题页的「继续上次行动」会显示章节和保存时间。死亡重试或刷新后继续，都从当前章节入口恢复任务、装备与弹药。章内后来取得的进展会丢失。开始新游戏前会确认是否覆盖旧存档。设置单独保存。清除站点数据或退出隐私窗口可能会丢失存档。
-
-按 **M** 查看地图和任务记录。标准模式显示小地图与目标方位。辅助模式会在目标旁显示直线距离。沉浸模式隐藏小地图和场景标记。地图只标目的地，走哪条路由你决定。死亡重试或读档后需要重新探索。
-
-进入黑箱堆场后，可以先回维护门旁补给。往前深入货道才会惊动第一批感染者。带绿色十字的白色岗亭可以避难和补给。按 **E** 打开双扇移门，站着就能进出。进入岗亭后，感染者会丢失目标并撤离，离开后仍可能再次暴露。三座岗亭都可以绕过。
-
-自动画质按实际游玩帧时间调整，以 30 或 60 FPS 为目标。纹理和湿地遮罩分辨率在重新加载后生效。按 **F3** 开关性能面板，可从高级画面设置导出本地 JSON 报告。详见[画质设置和 Windows 排查指南](docs/GRAPHICS.md)。
-
-### 静态部署
-
-在项目根目录选择一种构建方式。每次构建都会重建 `dist/`。运行 `npm start` 可预览上一次构建。
-
-| 部署位置 | 构建命令 | 挂载路径 |
-| --- | --- | --- |
-| 本地或自有静态站点 | `npm run build` | `/` |
-| 本项目正式域名 | `npm run build:pages` | `/`，内含 `lastharbor.zhuiguang.tech` 的 `CNAME` |
-| GitHub Pages 项目子路径 | `npm run build:pages:project` | `/LastHarbor-Departure/` |
-
-把 `dist/` 中的全部内容部署到对应路径，保留目录结构和隐藏文件。请通过 HTTP 或 HTTPS 打开，确保服务器按 JavaScript 类型返回 `.mjs`。直接双击构建目录中的 HTML 会导致模块或素材加载失败。
-
-本仓库的 `main` 保存源码，`gh-pages` 保存线上静态文件。详见[部署与上线检查](docs/DEPLOYMENT.md)。
-
-## 操作说明
+<details>
+<summary>完整按键表与鼠标设置</summary>
 
 | 按键 | 操作 |
 | --- | --- |
@@ -122,34 +44,61 @@ npm run dev
 | 地图中滚轮或 + / − | 缩放 |
 | 地图中 Space / Esc | 回到玩家位置／返回游戏 |
 | F3 | 开关性能诊断 |
-| 报幕中按 ← / → 或 Space | 上一页／下一页；Space 向后翻页 |
+| 报幕中按 ← / → 或 Space | 左右键翻页，Space 前进 |
 | 报幕最后一页按 Enter | 确认／继续 |
 
 各武器需要分别拾取。报幕和对白的确认方式以画面提示为准。
 
-在设置的「鼠标视角」中，「自动」会在检测到软件渲染时使用自由光标，在支持指针锁定的硬件加速浏览器上使用鼠标捕获。也可以手动选择模式。自由光标模式下，把鼠标停在画面边缘可持续转向。按 M 打开地图，按 Esc 返回游戏。
+在设置的「鼠标视角」中，「自动」会在检测到软件渲染时使用自由光标，在支持指针锁定的硬件加速浏览器上使用鼠标捕获。也可以手动选择模式。自由光标模式下，把鼠标停在画面边缘可持续转向。
 
-## 开发与验证
+</details>
 
-依次运行 `npm ci`、`npm run build`、`npm test` 和 `npm run test:release`。安装 Chrome 后，在另一终端保持 `npm start` 运行，再执行 `npm run test:browser`。用 `npm run benchmark` 采集第一章固定场景的性能样本。
+## v1.1.5 更新
 
-本地预览运行时，执行 `node scripts/release/campaign-browser.mjs` 可从新游戏连续回放到结算。设定 `HARBOR_LANG=zh-CN` 可切换为中文。测试使用固定时钟并跳过中间的 3D 绘制。运行条件和实机检查详见[RC3 验收记录](docs/V1.1-QA.md)。
+快速转身时，游戏会保留浏览器合并上报的鼠标位移。系统会在空闲时提前准备附近的场景资源，减少敌群移动时的重复计算。F3 报告新增长帧统计。感谢 [@Xymxhenry](https://github.com/Xymxhenry) 在 [PR #2](https://github.com/zhuiguang49/LastHarbor-Departure/pull/2) 中贡献的优化。
 
-- [更新记录](CHANGELOG.md) · [五章验收](docs/V1.1-QA.md) · [地图与关卡复测](docs/V1.1-RC4.md)
-- [第二章改动](docs/CH2-GAMEPLAY.md) · [感染者 AI](docs/INFECTED-AI.md) · [战斗](docs/COMBAT.md)
-- [地图导航](docs/NAVIGATION.md) · [本地化](docs/LOCALIZATION.md) · [性能前后对比](docs/PERFORMANCE.md)
+## 本地运行
+
+**直接试玩**　从 [GitHub Releases](https://github.com/zhuiguang49/LastHarbor-Departure/releases/latest) 下载以 `-web.zip` 结尾的文件并解压。在含有 `index.html` 的目录中执行 `python3 -m http.server 4181 --bind 127.0.0.1`，然后[打开本地游戏](http://127.0.0.1:4181/)。
+
+### 从源码构建
+
+安装 **Git、Node.js 20 或更高版本和 npm**，然后在终端运行以下命令。
+
+```sh
+git clone https://github.com/zhuiguang49/LastHarbor-Departure.git
+cd LastHarbor-Departure
+npm ci
+npm run dev
+```
+
+打开 [http://127.0.0.1:4181/](http://127.0.0.1:4181/)，选择「开始行动」。按 **Ctrl+C** 停止服务。修改源码后重新运行 `npm run dev`。已有构建产物时，可以直接用 `npm start` 启动。线上版和本地版各自保存进度。
+
+### 静态部署
+
+| 用途 | 构建命令 | 部署路径 |
+| --- | --- | --- |
+| 本地预览或自有网站 | `npm run build` | `/` |
+| 正式域名 | `npm run build:pages` | `/`，含正式域名的 `CNAME` |
+| GitHub Pages 项目站 | `npm run build:pages:project` | `/LastHarbor-Departure/` |
+
+每次构建都会重建 `dist/`。将该目录下的**全部文件**部署到对应路径，通过 HTTP 或 HTTPS 访问，并确保服务器将 `.mjs` 作为 JavaScript 返回。直接双击 HTML 可能无法加载游戏。源码保存在 `main`，正式站点使用 `gh-pages` 的静态文件。详见[部署与上线检查](docs/DEPLOYMENT.md)。
+
+<details>
+<summary>开发与验证</summary>
+
+构建后运行 `npm test`，检查游戏逻辑和发布包。安装 Chrome 后，在一个终端运行 `npm start`，另开终端运行 `npm run test:browser`，检查启动、语言切换、输入、音频和菜单。运行 `npm run benchmark` 可复测第一章的性能样例。
+
+[地图导航](docs/NAVIGATION.md) · [黑箱堆场](docs/CH2-GAMEPLAY.md) · [感染者 AI](docs/INFECTED-AI.md) · [战斗](docs/COMBAT.md) · [本地化](docs/LOCALIZATION.md) · [性能对比](docs/PERFORMANCE.md)
+
+</details>
 
 ## 致谢
 
-- **原作：[Felix Rieseberg](https://github.com/felixrieseberg) 发起的 Claude Fable 5.2 实验游戏 [Saltline](https://saltline.games/play/index.html)。** 首先感谢原作带来的港口环境、渲染和核心游戏技术基础，使本次扩展与改编成为可能。
-- **中文本地化：几猫汉化版。** 感谢为本项目提供的中文本地化版本。
-- **[Tripo AI](https://www.tripo3d.ai/)。** 部分角色、装备及港口场景资产借助该工具生成或处理。
-- **[ElevenLabs](https://elevenlabs.io/)。** AI 生成的感染者音效，与 Saltline 原有程序化音频及本项目新编写的合成音效共同使用。
+本作改编自 [Felix Rieseberg](https://github.com/felixrieseberg) 在 Claude Fable 5.2 实验中创作的 [Saltline](https://saltline.games/play/index.html)，沿用了原作的港口环境、渲染和核心游戏技术。感谢**几猫汉化版**提供中文本地化。部分三维资产借助 [Tripo AI](https://www.tripo3d.ai/) 生成或处理，感染者音效由 [ElevenLabs](https://elevenlabs.io/) 生成，与原作的程序化音频和本作新增的合成音效共同使用。详见[完整致谢](CREDITS.md)。
 
 <p><a href="https://threejs.org/"><img src="docs/media/tech-threejs.svg" width="28" height="28" alt="Three.js"></a> Three.js &nbsp; <a href="https://www.khronos.org/webgl/"><img src="docs/media/tech-webgl.svg" width="28" height="28" alt="WebGL"></a> WebGL &nbsp; <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript"><img src="docs/media/tech-javascript.svg" width="28" height="28" alt="JavaScript"></a> JavaScript</p>
 
-完整致谢与技术署名见 **[CREDITS.md](CREDITS.md)**。
+## 许可
 
-## 许可与来源
-
-LastHarbor 的原创新增内容采用 **[PolyForm Noncommercial License 1.0.0](LICENSE)**。允许保留项目署名的非商业修改与再发布，商业使用需另行取得许可。完整条款与署名要求见 [NOTICE](NOTICE)，第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+LastHarbor 的原创新增内容采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。商业使用需另行取得许可。再发布时请保留 [NOTICE](NOTICE) 中的署名，并查阅[第三方声明](THIRD_PARTY_NOTICES.md)。

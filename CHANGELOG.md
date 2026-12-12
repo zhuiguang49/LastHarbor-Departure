@@ -2,6 +2,28 @@
 
 [在线试玩 / Play online](https://lastharbor.zhuiguang.tech/) · [中文指南](README.zh-CN.md) · [English guide](README.md)
 
+## 1.1.5 · 2026-12-12
+
+### 性能与输入
+
+- **快速转身**　保留浏览器合并上报的鼠标位移，切换鼠标捕获模式时继续过滤异常跳变。
+- **跨区加载**　利用空闲时间分批准备附近的场景资源，在标题页和章节报幕时准备角色贴图。主画面、反射和阴影分别判断可见范围，减少无效绘制。
+- **敌群移动**　减少第二章的重复碰撞检查，第三章复用寻路结果，第五章加快短距离通行判断。
+- **性能诊断**　F3 报告新增长帧、最慢 CPU 提交和资源预加载统计。
+
+本次保留剧情、敌人数量、AI 更新时序、画质预设和存档格式。第五章首次集中激活敌人时仍可能短暂停顿。实际帧率和输入延迟尚未在独立显卡及 Mac 上实测。
+
+### Performance and input
+
+- **Quick turns** retain mouse movement batched by the browser. Switching pointer lock still filters sudden jumps.
+- **Scene loading** prepares nearby geometry during idle time and shared character textures on title and chapter screens. The main, reflection and shadow views check visibility independently.
+- **Crowd movement** skips redundant collision checks in Chapter 2, reuses routes in Chapter 3 and speeds up short movement checks in Chapter 5.
+- **F3 diagnostics** now report long frames, peak CPU submission time and resource warmup.
+
+Story, enemy counts, AI update timing, graphics presets and save format remain unchanged. The first large encounter in Chapter 5 can still cause a brief hitch. Frame rate and input latency on discrete GPUs and Macs have yet to be measured.
+
+感谢贡献 · Thanks to [@Xymxhenry](https://github.com/Xymxhenry) for [#2](https://github.com/zhuiguang49/LastHarbor-Departure/pull/2).
+
 ## 1.1.4 · 2026-12-12
 
 ### 自 1.1.1 以来的变化

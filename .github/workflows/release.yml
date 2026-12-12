@@ -1,0 +1,62 @@
+name: Publish web release
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check version and extract bilingual notes
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$(git log -1 --format=%s)" = "Release v$version"
+          fi
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+          python3 - "$version" <<'PY'
+          import pathlib, sys
+          log = pathlib.Path('CHANGELOG.md').read_text()
+          latest = log.split('\n## ', 2)[1]
+          title, body = latest.split('\n', 1)
+          assert title.split()[0] == sys.argv[1]
+          pathlib.Path('release.md').write_text(
+              '[在线试玩 · Play online](https://lastharbor.zhuiguang.tech/)\n\n' + body.strip() + '\n\n'
+              '### 本地试玩 · Local play\n\n'
+              '下载并解压下方的 `-web.zip`，在包含 `index.html` 的目录中启动本地服务器。\n\n'
+              'Extract the `-web.zip` asset. Run this command next to `index.html` with Python 3.\n\n'
+              '```sh\npython3 -m http.server 4181 --bind 127.0.0.1\n```\n\n'
+              '[打开游戏 · Open the game](http://127.0.0.1:4181/)\n')
+          PY
+      - name: Build and verify the portable site
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          npm run test:release
+          archive="LastHarbor-$TAG-web.zip"
+          (cd dist && zip -q -r "../$archive" .)
+          unzip -tq "$archive"
+          sha256sum "$archive" > SHA256SUMS.txt
+      - name: Publish the verified build at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "LastHarbor-$TAG-web.zip" SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "Last Harbor: Departure $TAG" \
+            --notes-file release.md --latest

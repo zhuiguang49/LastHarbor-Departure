@@ -1,10 +1,10 @@
 # GitHub Pages deployment
 
-Last Harbor: Departure 在本地预编译，由 GitHub Pages 托管静态文件。源码保留在 `main`，`gh-pages` 只存放发布包，并拥有独立提交历史。GitHub 无需执行 npm 安装或游戏构建。
+Last Harbor: Departure 在本地预编译，由 GitHub Pages 托管静态文件。源码保留在 `main`，`gh-pages` 只存放发布包，并拥有独立提交历史。站点发布和 GitHub Release 独立进行。
 
 [在线试玩](https://lastharbor.zhuiguang.tech/) · [更新记录](../CHANGELOG.md)
 
-源码仓库：[zhuiguang49/LastHarbor-Departure](https://github.com/zhuiguang49/LastHarbor-Departure)
+源码仓库见 [zhuiguang49/LastHarbor-Departure](https://github.com/zhuiguang49/LastHarbor-Departure)
 
 ## 本地快速启动
 
@@ -18,6 +18,16 @@ npm run dev
 ```
 
 打开 [http://127.0.0.1:4181/](http://127.0.0.1:4181/)。选择「开始行动」应进入第一章。按 Ctrl+C 停止预览。`npm run dev` 构建一次后提供静态服务，改动源码后需再次启动。端口由环境变量 `HARBOR_PORT` 控制。存档按浏览器和站点来源隔离。
+
+## 下载与校验
+
+使用 [GitHub Releases](https://github.com/zhuiguang49/LastHarbor-Departure/releases) 中的 `LastHarbor-v版本号-web.zip` 可跳过源码构建。下载同版 `SHA256SUMS.txt`，在两个文件所在的目录运行 `sha256sum -c SHA256SUMS.txt`，macOS 使用 `shasum -a 256 -c SHA256SUMS.txt`。解压后，在含有 `index.html` 的目录中运行以下命令。
+
+```sh
+python3 -m http.server 4181 --bind 127.0.0.1
+```
+
+打开 [http://127.0.0.1:4181/](http://127.0.0.1:4181/)。下载包不含正式域名的 `CNAME`。对照包内和[线上发布清单](https://lastharbor.zhuiguang.tech/release-manifest.json)的 `version` 字段，以及两份清单中同名资源的 SHA-256，可以检查版本一致性。
 
 ## 选择构建模式
 
@@ -66,7 +76,7 @@ LASTHARBOR_URL=http://127.0.0.1:4181/LastHarbor-Departure/ npm run test:browser
 
 测试结束后停止服务器，并重新运行 `npm run build:pages`，让 `dist/` 恢复为正式根路径包。
 
-`npm start` 是纯静态服务器，只读取 `dist/`；不会从源码补齐缺失资源。`release-manifest.json` 记录模式、base、域名、包内文件及构建输入的大小和 SHA-256。包中包含根目录的 `.nojekyll`、许可与第三方通知；正式包另含仅一行域名的 `CNAME`。
+`npm start` 是纯静态服务器，只读取 `dist/`；不会从源码补齐缺失资源。`release-manifest.json` 记录版本号、模式、base、域名、包内文件及构建输入的大小和 SHA-256。包中包含根目录的 `.nojekyll`、许可与第三方通知；正式包另含仅一行域名的 `CNAME`。
 
 ## 准备 gh-pages
 
@@ -156,3 +166,9 @@ node -e "const fs = require('node:fs'), hash = p => require('node:crypto').creat
 | Pages 404 | 检查发布分支、根目录、最近部署结果和账户 Pages 权限 |
 | HTTPS 尚不可选 | 核对 DNS、域名检查与证书状态，等待传播和签发 |
 | 无声音或鼠标未捕获 | 点击开始与画布，确认浏览器允许音频和 Pointer Lock |
+
+## 发布 GitHub Release
+
+同步更新 `package.json`、锁文件、两份 README 和 `CHANGELOG.md`。最新一节标题采用 `## 1.1.5 · 2026-12-12` 格式。推送至 `main` 的提交需要修改 `package.json`，且提交标题须与版本严格匹配，例如 `Release v1.1.5`。也可以在 Actions 里对 `main` 手动运行 Publish web release。
+
+工作流从该提交重新构建通用根路径包，通过发布检查后创建对应标签、双语说明、ZIP 和 SHA-256 校验文件。已有 Release 不会被覆盖。正式网站仍需按上文单独部署，并核对线上发布清单。

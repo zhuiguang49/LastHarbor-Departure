@@ -13,6 +13,10 @@ const dist = path.join(root, 'dist')
 
 test('static artifact has verified hashes and resolves every literal browser import under the configured mount', async () => {
   const {manifest} = await validateRelease(dist,{checkInputs:true})
+  const {version} = JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8'))
+  assert.equal(manifest.version,version)
+  const home = await fs.readFile(path.join(dist,'index.html'),'utf8')
+  assert.ok(home.includes(`<meta name="application-version" content="${version}">`))
   const base = normalizeBase(manifest.base)
   const files = new Set(manifest.files.map(f=>f.path))
   assert.ok(files.has('campaign/index.html'))

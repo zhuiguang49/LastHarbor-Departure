@@ -62,6 +62,7 @@ async function recordsFor(directory,files) {
 }
 export async function buildStatic(base = '/', output = path.join(root, 'dist'), mode = 'local') {
   const config = configuration(mode,base)
+  const {version} = JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8'))
   base = config.base
   if (path.dirname(output) !== root || path.basename(output) !== 'dist') throw Error('Output must be this release project’s dist/')
   const source = await fs.readFile(path.join(root, '.local/last-harbor/night.html'), 'utf8')
@@ -82,7 +83,7 @@ export async function buildStatic(base = '/', output = path.join(root, 'dist'), 
   const bootstrap = `<script>{const u=${policy}(new URL(location.href));window.__harborQuery=u.search;u.searchParams.delete('entry');u.searchParams.delete('play');history.replaceState(null,'',u)}</script>`
   const shell = rebase(source,base)
     .replaceAll('new URLSearchParams(location.search)','new URLSearchParams(window.__harborQuery)')
-    .replace('<head>', '<head><link rel="icon" href="data:,">'+bootstrap)
+    .replace('<head>', `<head><meta name="application-version" content="${version}"><link rel="icon" href="data:,">`+bootstrap)
     .replace('<style>.harbor-loading .menu',()=>entryLanguage()+'<style>.harbor-loading .menu')
   if(shell.includes('location.search')||!shell.includes('id="harbor-locale"'))throw Error('Unexpected campaign entry shell')
   await fs.writeFile(path.join(output,'index.html'),shell)
@@ -112,7 +113,7 @@ export async function buildStatic(base = '/', output = path.join(root, 'dist'), 
   if (config.customDomain) await fs.writeFile(path.join(output,'CNAME'),config.customDomain+'\n')
   for (const name of notices) await fs.copyFile(path.join(root, name), path.join(output, name))
   const files = await recordsFor(output,await filesAt(output))
-  await fs.writeFile(path.join(output, 'release-manifest.json'), JSON.stringify({schema:2,...config,entry:'campaign-m5-c',files,inputs:await recordsFor(root,inputs)},null,2)+'\n')
+  await fs.writeFile(path.join(output, 'release-manifest.json'), JSON.stringify({schema:2,version,...config,entry:'campaign-m5-c',files,inputs:await recordsFor(root,inputs)},null,2)+'\n')
   const summary = await validateRelease(output)
   console.log(`Static release: ${summary.files} files, ${(summary.bytes/1024/1024).toFixed(2)} MiB, mode ${config.mode}, base ${base}`)
   console.log(`Full campaign: ${base}; duplicate nonempty file groups: ${summary.duplicates.length}`)
