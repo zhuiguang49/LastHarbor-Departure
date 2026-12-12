@@ -46,17 +46,29 @@ export async function loadInfectedAudio(g, options = {}) {
   const buffers=new Map(), voices=new Set()
   const checkAbort=() => { if (options.signal?.aborted) throw Error('Infected audio load cancelled') }
   try {
-    for (const file of INFECTED_AUDIO_FILES) {
-      try {
+    // Fetch a small batch of compressed clips together. Keep only one decoder
+    // active and preserve the original variant order even on reordered responses.
+    const batchSize=4
+    for (let i=0;i<INFECTED_AUDIO_FILES.length;i+=batchSize) {
+      const batch=INFECTED_AUDIO_FILES.slice(i,i+batchSize)
+      const clips=await Promise.allSettled(batch.map(async file=>{
         checkAbort()
         const response=await fetchFile(file.url, { signal:options.signal })
         if (!response.ok) throw Error(`HTTP ${response.status}`)
-        const buffer=await ctx.decodeAudioData(await response.arrayBuffer())
-        checkAbort()
-        if (buffer.numberOfChannels !== 1 || !Number.isFinite(buffer.duration) || buffer.duration <= 0) throw Error('Expected a nonempty mono AudioBuffer')
-        buffers.set(file.url, buffer)
-      } catch (cause) {
-        throw new Error(`Infected audio load failed: ${file.kind} ${file.url}: ${cause.message}`, { cause })
+        return response.arrayBuffer()
+      }))
+      for (const [index,file] of batch.entries()) {
+        try {
+          const clip=clips[index]
+          if (clip.status==='rejected') throw clip.reason
+          checkAbort()
+          const buffer=await ctx.decodeAudioData(clip.value)
+          checkAbort()
+          if (buffer.numberOfChannels !== 1 || !Number.isFinite(buffer.duration) || buffer.duration <= 0) throw Error('Expected a nonempty mono AudioBuffer')
+          buffers.set(file.url, buffer)
+        } catch (cause) {
+          throw new Error(`Infected audio load failed: ${file.kind} ${file.url}: ${cause.message}`, { cause })
+        }
       }
     }
   } catch (error) { buffers.clear(); throw error }

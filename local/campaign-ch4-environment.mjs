@@ -1,3 +1,4 @@
+import { staticMeshBounds } from './graphics-visibility.mjs'
 import { createChapter4Asset } from './campaign-ch4-assets.mjs'
 import { createChapter4Gate } from './campaign-ch4-gate.mjs'
 import { createChapter3Asset } from './campaign-ch3-assets.mjs'
@@ -203,6 +204,7 @@ export function buildChapter4Environment(g, {assets} = {}) {
       chunk.root.add(merged,context.dynRoot)
       chunk.root.updateMatrixWorld(true)
       const bounds=new T.Box3().setFromObject(chunk.root)
+      for(const mesh of merged.children)if(mesh.isMesh&&!borrowed.has(mesh.geometry))staticMeshBounds(mesh,mesh.geometry.boundingBox)
       chunk.bounds={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z}
     }
     landmarks.push(...CH4_ASSET_SITES.map(site=>({id:site.id,sectorId:CH4.sectorId,position:{...site.position},source:'user-glb',placeholder:false})),

@@ -147,16 +147,16 @@ export function createChapter2Infected(g, {
   function see() {
     const victim=opponent()
     if(!victim || victim.alive===false || victim.enabled===false){visible=false;return}
-    eye.copy(actor.pos).y+=1.5
     delta.copy(victim.pos).sub(actor.pos)
     const distance=delta.length();delta.y=0
-    forward.set(-Math.sin(root.rotation.y),0,-Math.cos(root.rotation.y))
     const high=elevatedPursuit(actor.pos,victim.pos)
     const following=high && (tracking || clock<awareUntil || lastSeen && clock-lastSeen.time<elevatedMemory)
+    if(distance>p.sightRadius+(following?4:0)){visible=false;return}
+    eye.copy(actor.pos).y+=1.5
+    forward.set(-Math.sin(root.rotation.y),0,-Math.cos(root.rotation.y))
     const near=following && delta.lengthSq()<3.5*3.5
-    const inRange=distance<=p.sightRadius+(following?4:0)
     const facing=near || delta.lengthSq()<1e-8 || delta.normalize().dot(forward)>=Math.cos(p.fovDegrees*Math.PI/360)
-    visible=inRange && facing && (g.physics.lineOfSight(eye,victim.eye) ||
+    visible=facing && (g.physics.lineOfSight(eye,victim.eye) ||
       high && g.physics.lineOfSight(eye,source.copy(victim.pos).setY(victim.pos.y+(victim.crouching ? .62 : 1))))
     if(visible)lastSeen={position:victim.pos.clone(),time:clock}
   }
@@ -372,9 +372,13 @@ export function createChapter2Infected(g, {
         const distance=horizontal(actor.pos,victim.pos)
         // Under a walkway the same XZ can be an entire storey away.
         const vertical=Math.abs(actor.pos.y-victim.pos.y)>.65
-        const stopDistance=tracking&&!g.physics.lineOfSight(eye,source)?0:p.attackDistance
-        if(vertical)move(dt,chaseSpeed)
-        else if(distance>stopDistance)move(dt,Math.min(chaseSpeed,(distance-stopDistance)/dt))
+        // Occlusion only changes the stopping distance. If even the larger
+        // stop radius permits a full step, the two speeds are identical.
+        if(vertical || (distance-p.attackDistance)/dt>=chaseSpeed)move(dt,chaseSpeed)
+        else {
+          const stopDistance=tracking&&!g.physics.lineOfSight(eye,source)?0:p.attackDistance
+          if(distance>stopDistance)move(dt,Math.min(chaseSpeed,(distance-stopDistance)/dt))
+        }
       }
       if(!live())return
     }else if(state==='INVESTIGATE') {

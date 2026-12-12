@@ -15,7 +15,7 @@ export function frameHistory(capacity = 600) {
     cursor = (cursor + 1) % capacity
   }
   function snapshot() {
-    if (!count) return { frames:0, fps:null, frameMs:null, p50:null, p95:null, p99:null, onePercentLow:null,
+    if (!count) return { frames:0, fps:null, frameMs:null, p50:null, p95:null, p99:null, maxMs:null, over50Ms:0, onePercentLow:null,
       cpuMs:null, renderCpuMs:null, gpuMs:null, gpuSamples:0, trend:[] }
     const sorted = intervals.slice(0,count).sort()
     const mean = data => data.reduce((sum,value) => sum + value, 0) / data.length
@@ -25,6 +25,7 @@ export function frameHistory(capacity = 600) {
     for (let i = Math.min(48,count); i > 0; i--) trend.push(round(intervals[(cursor + capacity - i) % capacity]))
     return { frames:count, fps:round(1000 / mean(sorted)), frameMs:round(mean(sorted)),
       p50:pct(.50), p95:pct(.95), p99:pct(.99),
+      maxMs:pct(1), over50Ms:sorted.reduce((sum,v)=>sum+(v>50),0),
       onePercentLow:round(1000 / mean(sorted.subarray(-Math.ceil(count * .01)))),
       cpuMs:round(mean(cpu.subarray(0,count))), renderCpuMs:round(mean(render.subarray(0,count))),
       gpuMs:measured.length ? round(mean(measured)) : null, gpuSamples:measured.length, trend }

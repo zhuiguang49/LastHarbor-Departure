@@ -1,3 +1,5 @@
+import { placeStaticBatch } from './graphics-visibility.mjs'
+
 const VARIANTS = [
   { seed: 0, color: 'teal', wear: .5, doors: 0 },
   { seed: 1, color: 'orange', wear: .5, doors: 0 },
@@ -68,6 +70,7 @@ export function createCampaignContainers(g) {
     const transforms = placements.map(placement => new T.Matrix4().compose(
       new T.Vector3(placement.x - centerX, placement.y, placement.z - centerZ),
       new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), placement.yaw), new T.Vector3(1, 1, 1)))
+    const worldOffset = new T.Matrix4().makeTranslation(centerX, 0, centerZ)
     for (const template of templates) {
       const indices = placements.flatMap((placement, index) => placement.seed === template.options.seed ? [index] : [])
       if (!indices.length) continue
@@ -78,21 +81,14 @@ export function createCampaignContainers(g) {
         batch.receiveShadow = part.receiveShadow
         batch.layers.mask = part.layers
         batch.renderOrder = part.renderOrder
-        batch.boundingBox = new T.Box3()
-        for (let i = 0; i < indices.length; i++) {
-          const matrix = transforms[indices[i]].clone().multiply(part.matrix)
-          batch.setMatrixAt(i, matrix)
-          batch.boundingBox.union(part.bounds.clone().applyMatrix4(matrix))
-        }
-        batch.instanceMatrix.needsUpdate = true
-        batch.boundingSphere = batch.boundingBox.getBoundingSphere(new T.Sphere())
+        const matrices = indices.map(i => transforms[i].clone().multiply(part.matrix))
+        placeStaticBatch(T,batch,part.bounds,matrices,worldOffset)
         root.add(batch)
         batches.push(batch)
       }
     }
     // Like ob.place/M, transform the factory's local colliders into world AABBs.
     // Cardinal yaw needs no native oblique-box subdivision.
-    const worldOffset = new T.Matrix4().makeTranslation(centerX, 0, centerZ)
     for (let index = 0; index < transforms.length; index++) {
       const template = templates.find(item => item.options.seed === placements[index].seed)
       for (const box of template.colliders) {

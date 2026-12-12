@@ -535,6 +535,9 @@ export function installCampaignM2(g, equipment, { settings, infected, narrative,
     '第一章 · 五号泊位：最后的守卫。搜索安保亭，在中央作业区请求护送，恢复供电，进入仓库领取装备，再穿越巡防区前往黑箱堆场。'
   document.querySelector('.m-tag').textContent = chapter5Trial || chapter4Trial ? '07' : chapter3Trial ? '06' : '05'
   return { update, interact, reset, prepareReset:prepareStart, chapter3, chapter4, chapter5, reinforcementEnabled:false,
+    // Borrow the same geometry and shared character materials as normal draws.
+    renderAssets:{chunks:map.world.chunks,infected:infectedDirector.members[0]?.instance.mesh,
+      personnel:chapter3?.clearance.members[0]?.visual.root.getObjectByProperty('isSkinnedMesh',true)},
     readSave:saves.read,continueGame,infectedMetrics:infectedDirector.getMetrics,
     viewStats:()=>({chapter:director.current().currentChapter,sector:map.getSector(),
       visibleChunks:map.world.chunks.filter(c=>c.root.visible).length,totalChunks:map.world.chunks.length}),
