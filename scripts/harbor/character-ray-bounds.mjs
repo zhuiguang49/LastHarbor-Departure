@@ -30,6 +30,14 @@ export function influenceRadii(T, instance) {
   return radius
 }
 
+// A row's L1 length bounds its Euclidean length. Only skip Math.hypot when
+// even this slightly rounded-up interval lies strictly inside the current
+// box. Every row that can determine a face still uses the original norm.
+function mayExtend(a, b, c, radius, center, min, max) {
+  const upper = (Math.abs(a) + Math.abs(b) + Math.abs(c)) * (1 + 8 * Number.EPSILON) * radius
+  return !(center - upper > min && center + upper < max)
+}
+
 // Each posed vertex is a convex combination of its bones' transformed points.
 // For a matrix row r, |r dot p| <= |r| * radius, including nonuniform scaling.
 // The union AABB therefore also encloses blended poses and procedural animation.
@@ -38,12 +46,18 @@ export function poseBounds(box, bones, radii) {
   const { min, max } = box
   for (let i = 0; i < bones.length; i++) {
     const e = bones[i].matrixWorld.elements, r = radii[i]
-    const x = r * Math.hypot(e[0], e[4], e[8])
-    const y = r * Math.hypot(e[1], e[5], e[9])
-    const z = r * Math.hypot(e[2], e[6], e[10])
-    min.x = Math.min(min.x, e[12] - x); max.x = Math.max(max.x, e[12] + x)
-    min.y = Math.min(min.y, e[13] - y); max.y = Math.max(max.y, e[13] + y)
-    min.z = Math.min(min.z, e[14] - z); max.z = Math.max(max.z, e[14] + z)
+    if (mayExtend(e[0], e[4], e[8], r, e[12], min.x, max.x)) {
+      const x = r * Math.hypot(e[0], e[4], e[8])
+      min.x = Math.min(min.x, e[12] - x); max.x = Math.max(max.x, e[12] + x)
+    }
+    if (mayExtend(e[1], e[5], e[9], r, e[13], min.y, max.y)) {
+      const y = r * Math.hypot(e[1], e[5], e[9])
+      min.y = Math.min(min.y, e[13] - y); max.y = Math.max(max.y, e[13] + y)
+    }
+    if (mayExtend(e[2], e[6], e[10], r, e[14], min.z, max.z)) {
+      const z = r * Math.hypot(e[2], e[6], e[10])
+      min.z = Math.min(min.z, e[14] - z); max.z = Math.max(max.z, e[14] + z)
+    }
   }
   // Pad for float weight sums at the world's actual coordinate magnitude.
   return box.expandByScalar(1e-6 * (1 + Math.max(min.length(), max.length())))

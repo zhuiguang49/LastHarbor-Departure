@@ -1,4 +1,5 @@
 import { validCrossingHeight } from './campaign-layout.mjs'
+import { loadPacks } from './campaign-loading.mjs'
 import { loadChapter3Assets } from './campaign-ch3-assets.mjs'
 import { loadChapter3PersonnelResources, createClearanceVisual, createWorkerVisual } from './campaign-ch3-personnel-visual.mjs'
 import { loadSniperResources, createSniperVisual } from './campaign-ch3-sniper-visual.mjs'
@@ -15,13 +16,17 @@ import { campaignCh3Radio } from './campaign-ch3-dialogue.mjs'
 // Load before the parent's one M1 map. No environment installation or global
 // mutation here; the tower borrows the same audited soldier character resource.
 export async function loadChapter3RuntimeResources(g) {
-  const assets=await loadChapter3Assets(g.THREE)
-  let personnel,sniperResources,disposed=false
-  const dispose=()=>{if(disposed)return;disposed=true;sniperResources?.dispose();personnel?.dispose();assets.dispose()}
+  // Two independent streams, each still decoding its large images one at a time.
+  // loadPacks waits for both owners before releasing a partially loaded batch.
+  const packs=await loadPacks({
+    assets:()=>loadChapter3Assets(g.THREE),
+    personnel:()=>loadChapter3PersonnelResources(g)
+  })
+  let sniperResources,disposed=false
+  const dispose=()=>{if(disposed)return;disposed=true;sniperResources?.dispose();packs.dispose()}
   try {
-    personnel=await loadChapter3PersonnelResources(g)
-    sniperResources=await loadSniperResources(g,{characterResource:personnel.character})
-    return {assets,personnel,sniperResources,dispose}
+    sniperResources=await loadSniperResources(g,{characterResource:packs.personnel.character})
+    return {assets:packs.assets,personnel:packs.personnel,sniperResources,dispose}
   }catch(error){dispose();throw error}
 }
 

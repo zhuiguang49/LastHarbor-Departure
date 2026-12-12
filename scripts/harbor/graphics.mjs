@@ -1,3 +1,5 @@
+import { textureWarmup, chunkWarmup } from './graphics-warmup.mjs'
+import { flashlightShadow, reflectionVisible } from './graphics-visibility.mjs'
 import { CH3 } from './campaign-ch3-layout.mjs'
 import { nearChunk } from './campaign-m1.mjs'
 import { poseBounds } from './character-ray-bounds.mjs'
@@ -61,7 +63,7 @@ export function drawWorld(scene, draw, dt, actors) {
 // shadow maps) separately. Restore the original sphere used for exact contacts.
 export function characterView(g, chapter3) {
   if (!g.THREE) return
-  const T = g.THREE, box = new T.Box3(), spheres = new WeakMap()
+  const T = g.THREE, local = new T.Box3(), spheres = new WeakMap()
   const visible = [], hidden = []
   const berth = chapter3 ? [chapter3.worker.root,chapter3.sniper.visual.root,
     ...(chapter3.apronSniper?[chapter3.apronSniper.visual.root]:[]),
@@ -70,10 +72,13 @@ export function characterView(g, chapter3) {
     if (mesh.frustumCulled || mesh.bindMode !== T.AttachedBindMode) return
     let pose = spheres.get(mesh)
     if (!pose) {
-      pose = { mesh, sphere:new T.Sphere(), previous:null }
+      const box = new T.Box3()
+      pose = { mesh, box, sphere:new T.Sphere(), previous:null, intersects:frustum=>frustum.intersectsBox(box) }
       spheres.set(mesh,pose)
     }
-    poseBounds(box,skeleton.bones,radii).applyMatrix4(mesh.bindMatrixInverse).getBoundingSphere(pose.sphere)
+    poseBounds(pose.box,skeleton.bones,radii)
+    local.copy(pose.box).applyMatrix4(mesh.bindMatrixInverse).getBoundingSphere(pose.sphere)
+    mesh.harborIntersects = pose.intersects
     pose.previous = mesh.boundingSphere
     const proxy=mesh.userData?.distantBody
     if(proxy&&root.position.distanceToSquared(g.camera.position)>24*24){
@@ -95,7 +100,11 @@ export function characterView(g, chapter3) {
     },
     restore() {
       for (const pose of visible) {
-        if(pose.full){pose.mesh.geometry=pose.full;pose.full=null}
+        if (pose.full) {
+          pose.mesh.geometry = pose.full
+          pose.full = null
+        }
+        pose.mesh.harborIntersects = null
         pose.mesh.frustumCulled = false
         pose.mesh.boundingSphere = pose.previous
         pose.previous = null
@@ -201,6 +210,9 @@ export function mouseLook(g, software, getSettings) {
 export function installGraphics(g, { getSettings, setSettings }) {
   const actors = characterView(g,window.__lastHarborCampaign?.chapter3)
   const ui = panel(), frames = frameHistory(), cull = terminalCull(g.level)
+  const planar = g.ground?.planar
+  if (planar) planar.harborVisible = reflectionVisible(g.THREE,g.ground.apron)
+  let beam
   const moving = new Set(g.backdrop?.colliders?.filter(box => box.surface === 'rubber'))
   const spatial = collisionIndex(g.physics.boxes,moving)
   // Attach once the campaign geometry is complete. Before then d3 uses its
@@ -208,6 +220,7 @@ export function installGraphics(g, { getSettings, setSettings }) {
   function indexWorld() {
     if (g.physics.spatial || !window.__lastHarborCampaign) return
     for(const box of g.physics.boxes)if(/^ch2\.safe\..+:[ab]$/.test(box.tag))moving.add(box)
+    beam = flashlightShadow(g.scene.getObjectByName?.('campaign-flashlight-beam'),g.renderer.shadowMap)
     spatial.rebuild()
     g.physics.spatial = spatial
   }
@@ -222,11 +235,17 @@ export function installGraphics(g, { getSettings, setSettings }) {
   const load = { stage:'boot' }, transitions = [], changes = [], errors = []
   const push = (array,item) => { array.push(item); if (array.length > 32) array.shift() }
   let timer, probes, probedCampaign, controller, settingKey, preference, active, enabled = false
-  let lastTick = {}, nextPanel = 0, lastStart = null, lastDraw = -Infinity, lastGpu = null
+  let lastTick = {}, peakCpuTick = null, nextPanel = 0, lastStart = null, lastDraw = -Infinity, lastGpu = null
   let pendingChapter, pendingQuality = null, disposed = false
   const startQuality = getSettings().quality
   let override = Object.hasOwn(PRESETS,params.q) ? params.q : null
   const software = /SwiftShader|llvmpipe|Software Rasterizer|Microsoft Basic Render/i.test(renderer || '')
+  const assets = window.__lastHarborCampaign?.renderAssets
+  const textures = software ? null : textureWarmup(g,assets)
+  const chunks = software ? null : chunkWarmup(g,assets?.chunks)
+  function opening({mode}) {
+    if (mode === 'intro' || /^chapter[2-5]$/.test(mode)) textures?.chapter()
+  }
   const capture = guardColdCapture(g,software)
   const look = mouseLook(g,software,getSettings)
   const resize = () => { lastDraw = -Infinity }
@@ -240,12 +259,16 @@ export function installGraphics(g, { getSettings, setSettings }) {
     if (error) { load.error = String(error).slice(0,300); push(errors,load.error) }
     if (!error && (stage === 'ready' || total > 0 && completed >= total)) {
       indexWorld()
-      load.readyMs ??= performance.now()
+      if (load.readyMs == null) {
+        load.readyMs = performance.now()
+        textures?.chapter()
+      }
       delete load.error
     }
   }
   function chapter({ chapter:id }) {
     capture?.enter()
+    textures?.chapter()
     pendingChapter = { chapter:id, checkpointMs:performance.now() }
     suspend()
   }
@@ -290,7 +313,7 @@ export function installGraphics(g, { getSettings, setSettings }) {
     if (enabled !== !!settings.diagnostics) {
       enabled = !!settings.diagnostics
       ui.root.hidden = !enabled
-      if (enabled) timer = gpuTimer(gl)
+      if (enabled) { timer = gpuTimer(gl); peakCpuTick = null }
       else {
         probes?.dispose()
         timer?.clear()
@@ -306,12 +329,12 @@ export function installGraphics(g, { getSettings, setSettings }) {
     const canvas = g.renderer.domElement
     return { version:1, renderer, software, inputMode:g.input?.mode, mouseLook:getSettings().mouseLook, state:g.game.state, world,
       encounter:encounterStats(g,campaign,world.chapter), frames:frames.snapshot(),
-      lastTick:structuredClone(lastTick), collision:spatial.snapshot(), gpuTimer:timer?.supported ?? null, graphicsMode:preference,
+      lastTick:structuredClone(lastTick), peakCpuTick:structuredClone(peakCpuTick), collision:spatial.snapshot(), gpuTimer:timer?.supported ?? null, graphicsMode:preference,
       adaptive:!!controller, targetFps:getSettings().fps === 30 ? 30 : 60,
       quality:{...active, shadows:g.render.sun.castShadow, reflections:!!g.ground?.planar?.active},
       render:{ ...g.render.stats(), output:[canvas.width,canvas.height], css:[canvas.clientWidth,canvas.clientHeight],
         dpr:window.devicePixelRatio, effectiveDpr:g.renderer.getPixelRatio() },
-      materials:g.mats?.stats?.(), boot, load:{...load}, transitions:transitions.slice(),
+      materials:g.mats?.stats?.(), boot, load:{...load,streaming:chunks?.snapshot(),characterMaps:textures?.uploaded?.()}, transitions:transitions.slice(),
       changes:changes.slice(), errors:errors.concat((window.__errors || []).slice(-5).map(value=>String(value).slice(0,300))) }
   }
   function frame(dt) {
@@ -337,6 +360,7 @@ export function installGraphics(g, { getSettings, setSettings }) {
     const gpu = timer?.begin()
     if (gpu != null) lastGpu = gpu
     const distant = cull(g.camera?.position,active.terminalRange)
+    beam?.prepare()
     if (distant) distant.visible = false
     try { drawWorld(g.scene,draw,dt,actors) } finally {
       if (distant) distant.visible = true
@@ -352,9 +376,19 @@ export function installGraphics(g, { getSettings, setSettings }) {
     if (playing && lastStart != null) {
       const ms = start - lastStart
       frames.record(ms, end - start, end - now, gpu)
+      // The counters are reused on each read. Preserve the slowest active
+      // CPU submission (including driver waits) for a later paused export.
+      if (probes && end - start > (peakCpuTick?.cpuMs ?? 0)) {
+        const {calls,tris} = g.render.stats()
+        peakCpuTick = { cpuMs:end-start, renderCpuMs:end-now, atMs:start, quality:active.name,
+          chapter:probedCampaign?.viewStats?.().chapter, calls, tris, tick:structuredClone(lastTick) }
+      }
       const next = controller?.sample(ms,end - start,lastGpu)
       if (next) pendingQuality = next
     }
+    // Limit background work to frames with spare CPU time. Large maps are
+    // prepared during cards only, never by this active-play scheduler.
+    if (playing && lastStart != null && start-lastStart < 24 && end-start < 12) chunks?.approach()
     lastStart = playing ? start : null
     if (enabled && end >= nextPanel) {
       nextPanel = end + 500
@@ -384,7 +418,8 @@ export function installGraphics(g, { getSettings, setSettings }) {
   document.addEventListener('visibilitychange',suspend)
   g.events.on('game:state',suspend)
   g.events.on('campaign:save',chapter)
-  return { apply, loading, snapshot, exportReport, resetSamples:() => { frames.clear(); lastStart = null },
+  g.events.on('narrative:open',opening)
+  return { apply, loading, snapshot, exportReport, resetSamples:() => { frames.clear(); lastStart = peakCpuTick = null },
     dispose() {
       if (disposed) return
       disposed = true
@@ -393,9 +428,14 @@ export function installGraphics(g, { getSettings, setSettings }) {
       document.removeEventListener('visibilitychange',suspend)
       g.events.off('game:state',suspend)
       g.events.off('campaign:save',chapter)
+      g.events.off('narrative:open',opening)
+      textures?.dispose()
+      chunks?.dispose()
       timer?.clear()
       look?.dispose()
       capture?.dispose()
+      beam?.dispose()
+      if (planar) delete planar.harborVisible
       probes?.dispose()
       if (g.physics.spatial === spatial) delete g.physics.spatial
       ui.root.remove()

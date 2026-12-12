@@ -1,3 +1,4 @@
+import { placeStaticBatch } from './graphics-visibility.mjs'
 // Geometry-derived contact parts. No factory cache or source buffer is mutated.
 // Thin/diagonal surfaces are clipped before AABB conversion, never padded to
 // the complete prop envelope. Opaque closed factory cargo keeps its solid core.
@@ -254,11 +255,7 @@ export function installChapter2Obstacles(g, items, {recordAt,ownedGeometry,owned
       batch.userData.obstacleIds=obstacleIds
       batch.castShadow=mesh.castShadow;batch.receiveShadow=mesh.receiveShadow
       batch.layers.mask=mesh.layers.mask;batch.renderOrder=mesh.renderOrder
-      batch.boundingBox=new T.Box3()
-      const box=new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position)
-      matrices.forEach((matrix,i)=>{batch.setMatrixAt(i,matrix);batch.boundingBox.union(box.clone().applyMatrix4(matrix))})
-      batch.instanceMatrix.needsUpdate=true
-      batch.boundingSphere=batch.boundingBox.getBoundingSphere(new T.Sphere())
+      placeStaticBatch(T,batch,new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position),matrices)
       batches.push(batch);chunk.root.add(batch)
     }
     for(const object of objects)object.clear()

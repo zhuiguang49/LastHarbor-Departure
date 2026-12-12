@@ -6,6 +6,8 @@ Open Settings from the title or pause menu. Press **F3** for the live panel. Pla
 
 ## 首次绘制与鼠标捕获 / First draw and mouse capture
 
+正式战役保留浏览器合并的快速鼠标位移。切换鼠标捕获后的 50 毫秒内，若首个非零事件任一轴超过 400，仍按指针重定位过滤。
+
 「鼠标视角」默认为「自动」。识别到 SwiftShader 等软件渲染器时使用自由光标，移动鼠标即可转向，停在画面边缘可持续转动。显卡加速时沿用原有鼠标捕获。也可手动选择「自由光标」或「捕获鼠标」。设置保存在本机。若浏览器没有指针锁定接口，仍使用自由光标。
 
 手动选用捕获模式时，若在软件渲染器绘制新章节前跳过报幕，请按提示点击画面一次。该次点击仅恢复视角控制。若在这里出现卡顿，请记录 F3 报告中的 renderer、software、mouseLook、inputMode 与资源计数，并记录任务管理器里浏览器进程的内存。软件渲染下仍可能发生标签页崩溃。
@@ -49,18 +51,22 @@ Auto starts at Medium, or moves to Low for a detected software renderer. The 30/
 | JSON 字段 | 含义与限制 |
 | --- | --- |
 | `frames` | 最近 600 个有效游玩帧间隔，单位 ms。切换画质时清空。FPS 为 1000 除以平均帧间隔。P50、P95、P99 使用最近秩。1% Low 为最慢的向上取整 1% 帧平均耗时的倒数乘 1000。趋势取最近 48 帧。 |
+| `frames.maxMs`、`frames.over50Ms` | 同一窗口内最长的帧间隔，以及严格超过 50 毫秒的间隔次数。比较不同运行时，请同时核对 `frames.frames`。 |
 | `frames.cpuMs`、`frames.renderCpuMs` | 分别为主循环开始到渲染提交结束、进入渲染包装器到提交结束的主线程墙钟时间。可包含驱动阻塞和垃圾回收。 |
 | `frames.gpuMs`、`gpuTimer` | F3 启用后，在支持 `EXT_disjoint_timer_query_webgl2` 的设备上每八帧尝试异步采样，最多三条未完成查询。GPU 时钟失效时丢弃样本。缺失为 `null`，无法从 CPU 时间反推出 GPU 时间。 |
 | `render`、`materials`、`boot` | 原生渲染器统计、程序材质的估算尺寸、原生启动模块耗时及真实遮罩尺寸。纹理和几何数量无法换算精确 VRAM。 |
 | `load`、`transitions` | 首次可操作标题距页面计时原点的时间，后续章节模型及预热状态。章节记录覆盖入口存档事件到下一帧提交，另附该帧 CPU 时间。读报幕的时间不代表章节加载耗时。 |
 | `world`、`encounter` | 所在章节、区域、可见区块、存活活跃和休眠敌人、已启用遭遇段。第二章另有 AI 时长、导航查询、规划和延后次数。 |
 | `lastTick` | 面板打开时的原生 AI、清场人员、狙击手、增援、第五章混战、原生寻路和射线计时。子调用嵌套，避免直接将所有毫秒相加。 |
+| `peakCpuTick` | F3 本轮开启或重置采样以来，游玩中主线程提交最慢的样本。保留当时的章节、画质、绘制量和各项调用计数，暂停导出时仍可查看。可能包括驱动等待，不等同于最长帧间隔。 |
 | `collision` | 累计空间查询、候选碰撞盒、对应全量候选数。反映筛选工作量，不能直接换算成 FPS。 |
 | `changes`、`errors` | 画质调整原因和最近的加载、运行错误。 |
 
-Use `window.__lastHarborGraphics.resetSamples()` at the start of a fresh measurement window. Capture `window.__lastHarborGraphics.snapshot()` during gameplay to inspect a specific AI tick. The title or pause export preserves recent active frame timings, but a paused tick cannot reproduce an earlier combat tick. For stable comparisons, use matching diagnostic settings in both runs. The panel itself involves instrumented calls and text updates.
+Use `window.__lastHarborGraphics.resetSamples()` at the start of a fresh measurement window. Capture `window.__lastHarborGraphics.snapshot()` during gameplay to inspect a specific AI tick. The paused export preserves recent frame intervals and the slowest CPU submission sampled since enabling diagnostics or resetting the counters. Its `peakCpuTick` can span quality changes and includes driver waits. For stable comparisons, use matching diagnostic settings in both runs. The panel itself involves instrumented calls and text updates.
 
-## Windows 笔记本手动验收
+## Windows 和 macOS 实机验收
+
+在同一台设备上分别测试优化前后的版本，保留相同的浏览器、画质、分辨率、输入模式与 F3 状态。先比较同一设备两次结果，再看跨平台差异。若使用 Safari，可跳过 Chromium 专用的检查。
 
 以下项目需要实机执行。Linux 软件渲染结果不能证明 Windows 或 macOS 的帧率。
 
@@ -83,6 +89,8 @@ Use `window.__lastHarborGraphics.resetSamples()` at the start of a fresh measure
 
 - `graphics-adapters.mjs` 只替换哈希和 AST 边界校验过的节点。原生渲染器继续管理帧循环、材质、镜面相机和渲染目标。动态调节由单一控制器负责。
 - `graphics.mjs` 复用原生世界矩阵，避免镜面、主相机和近景分别遍历整个场景。暂停时保留输入、HUD 和地图更新，静态背景最多每秒重绘四次，尺寸或设置改变时立即刷新。
-- `performance-spatial.mjs` 仅缩小原生碰撞求解器的候选范围。近距离查询从有边距的 XZ 网格取按添加顺序排列的碰撞盒。超过范围的查询回到全量扫描。门的高度始终读取实时值，离港工作艇始终参与查询。若推挤跨格，从当前碰撞盒之后恢复完整有序扫描。修改静态碰撞盒 XZ 坐标后应调用原生 `physics.build()`，新增和删除会自动失效。
+- `performance-spatial.mjs` 仅缩小原生碰撞求解器的候选范围。半径不超过 1 米的查询从带边距的 2 米 XZ 网格取按添加顺序排列的碰撞盒。超过范围的查询回到全量扫描。门的高度始终读取实时值，离港工作艇始终参与查询。若推挤跨格，从当前碰撞盒之后恢复完整有序扫描。修改静态碰撞盒 XZ 坐标后应调用原生 `physics.build()`，新增和删除会自动失效。
+- `graphics-visibility.mjs` 为货柜和道具逐实例检查包围盒。每个相机单独判定，镜面或阴影仍能使用主相机看不见的物体。地面完全离开视野时才省略地面反射，手电熄灭时保留原阴影贴图。
+- `graphics-warmup.mjs` 在硬件渲染、支持浏览器空闲回调的环境中，利用标题和章节卡的空闲时间预上传附近小贴图。每次回调最多一张，每轮上限 16 张、8 MiB 和 2 秒，全程上限 32 MiB。进入游戏即停止预热，不延迟开场。
 - `campaign-m1.mjs` 复用固定灯位数组与向量，保留原有 85 米区块判定。旧七号泊位的静态合批按区域边缘额外剔除。天气、角色、关卡逻辑和动态设施继续运行。
-- 运行 `node --test scripts/harbor/graphics.check.mjs scripts/harbor/performance-spatial.check.mjs` 可检查画质、自适应、帧统计、GPU 缺失、切换和销毁、真实原生碰撞行为一致性。第二章实景 AI 线程耗时见 [INFECTED-AI.md](INFECTED-AI.md)。
+- 运行 `node --test scripts/harbor/graphics.check.mjs scripts/harbor/graphics-visibility.check.mjs scripts/harbor/graphics-warmup.check.mjs scripts/harbor/mouse-input.check.mjs scripts/harbor/performance-spatial.check.mjs` 可检查画质、自适应、帧统计、GPU 缺失、切换和销毁、真实原生碰撞行为一致性。第二章实景 AI 线程耗时见 [INFECTED-AI.md](INFECTED-AI.md)。

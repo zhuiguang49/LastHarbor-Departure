@@ -611,6 +611,52 @@ test('actual A0 west soldier investigates around native cargo beyond its old ter
   }finally{f.dispose();world.dispose()}
 })
 
+test('CH3 cached paths are private and respect live permissions and native grid rebuilds',()=>{
+  const f=fixture(),{physics}=f.g,start=point(0),goal=point(4)
+  let open=true
+  const nav=createChapter3ClearanceNavigation(f.g,{canEnter:(from,to)=>open||from.x===to.x})
+  try{
+    const direct=nav.findPath(start,goal)
+    assert.deepEqual(direct.path,[goal])
+    direct.path[0].x=99
+    assert.deepEqual(nav.findPath(start,goal).path,[goal])
+    assert.equal(nav.snapshot().nativeQueries,1)
+    open=false
+    assert.equal(nav.legValid(start,goal),false)
+    assert.equal(nav.findPath(start,goal),null)
+    open=true
+    assert.deepEqual(nav.findPath(start,goal).path,[goal])
+
+    const wall=f.wall([1,0,-1],[2,3,1])
+    assert.equal(nav.legValid(start,goal),false)
+    const detour=nav.findPath(start,goal)
+    assert.ok(detour.path.length>1);assert.deepEqual(detour.path.at(-1),goal)
+    physics.removeBox(wall);physics.build()
+    assert.deepEqual(nav.findPath(start,goal).path,[goal])
+  }finally{nav.dispose();f.dispose()}
+})
+
+test('CH3 west alert plans for all 13 actors on the first tick with bounded native work',async()=>{
+  const world=await nativeChapter3Fixture(),f=fixture(CH3_CLEARANCE_DEPLOYMENTS,{worldPhysics:world.g.physics})
+  const nav=f.g.physics.nav,original=nav.clearLine
+  try{
+    f.g.player.pos.set(-56,0,-190)
+    for(let i=0;i<70;i++)f.tick(.02)
+    f.g.player.pos.set(-56,0,-163)
+    f.g.events.emit('weapon:fire',{origin:v(-56,1.7,-163),dir:v(0,0,-1)})
+    let probes=0
+    nav.clearLine=function(...args){probes++;return original.apply(this,args)}
+    f.tick(.02)
+    const {stats,navigation}=f.ai.snapshot()
+    assert.equal(stats.heard,6);assert.equal(stats.paths,13);assert.equal(navigation.graphPlans,4)
+    assert.ok(navigation.nativeQueries<=40,`native queries: ${navigation.nativeQueries}`)
+    assert.ok(probes<1500,`clearLine calls: ${probes}`)
+    for(let i=1;i<60;i++)f.tick(.02)
+    const after=f.ai.snapshot().stats
+    assert.equal(after.pathRejects,0);assert.equal(after.moves,722);assert.equal(after.shots,3)
+  }finally{nav.clearLine=original;f.dispose();world.dispose()}
+})
+
 test('CH3 anchored native navigation respects chapter edges, live canEnter and exact unsnapped destinations',async()=>{
   const world=await nativeChapter3Fixture(),{g}=world
   const blocked=(from,to)=>!(Math.min(from.x,to.x)<-38&&Math.max(from.x,to.x)>-38&&Math.min(from.z,to.z)<-141&&Math.max(from.z,to.z)>-143)

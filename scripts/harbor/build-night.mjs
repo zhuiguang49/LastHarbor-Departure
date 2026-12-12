@@ -88,6 +88,21 @@ function visit(node, scope = '') {
     const optimized = original.slice(0,begin) + block.replace(call,'if ( directLight.visible ) ' + call) + original.slice(end)
     campaignEdit(node.init,'spotLightWork',original,`(["campaign-m5-a0","campaign-m5-a1","campaign-m5-b","campaign-m5-c"].includes(new URLSearchParams(location.search).get("entry"))?${optimized}:${original})`)
   }
+  // A mousemove may combine several hardware samples. Keep the native large
+  // jump filter for the first nonzero packet just after a pointer warp, then
+  // let the original accumulator consume the entire delta, in either mode.
+  if (node.type === 'FunctionDeclaration' && node.id?.name === 'v_') campaignTextEdit(node, 'mouseMotion', [
+    ['function v_(i){', 'function v_(i){const harborMouse=i.params?.entry==="campaign-m5-c";let warpUntil=0;'],
+    ['"pointerlockchange",()=>{if(f.locked=', '"pointerlockchange",()=>{warpUntil=performance.now()+50;if(f.locked='],
+    ['if(Math.abs(V)>400||Math.abs(Y)>400)return;', `
+      if (!Number.isFinite(V) || !Number.isFinite(Y)) return;
+      if (V || Y) {
+        const until = warpUntil;
+        warpUntil = 0;
+        if ((Math.abs(V)>400 || Math.abs(Y)>400) && (!harborMouse || performance.now()<until)) return;
+      }
+    `],
+  ])
   if (node.type === 'FunctionDeclaration' && node.id?.name === 'x_') {
     const result = node.body.body.at(-1)
     if (result.type !== 'ReturnStatement' || code.slice(result.start,result.end) !== 'return C') throw Error('Player checkpoint boundary changed')
@@ -315,8 +330,8 @@ function visit(node, scope = '') {
 visit(ast)
 graphics.validate()
 localePatches.validate()
-if (campaignEdits.size !== 37) throw Error(`Missing campaign adapters: ${campaignEdits.size}`)
-if (new Set(edits.filter(e => !e.name.startsWith('story.') && !e.name.startsWith('graphics.') && !e.name.startsWith('i18n.')).map(e => e.name)).size !== 59 || edits.filter(e => e.name === 'identity.menu').length !== 2) throw Error('Ambiguous adaptation boundaries')
+if (campaignEdits.size !== 38) throw Error(`Missing campaign adapters: ${campaignEdits.size}`)
+if (new Set(edits.filter(e => !e.name.startsWith('story.') && !e.name.startsWith('graphics.') && !e.name.startsWith('i18n.')).map(e => e.name)).size !== 60 || edits.filter(e => e.name === 'identity.menu').length !== 2) throw Error('Ambiguous adaptation boundaries')
 for (const name of new Set(edits.filter(e => !e.name.startsWith('story.') && !e.name.startsWith('graphics.') && !e.name.startsWith('i18n.')).map(e => e.name))) {
   if (edits.filter(e => e.name === name).length !== (name === 'identity.menu' ? 2 : 1)) throw Error(`Duplicate adapter: ${name}`)
 }

@@ -31,7 +31,12 @@ function visual(g,sniper=false) {
     snapshot:()=>({role}),dispose(){root.removeFromParent();mesh.geometry.dispose();mesh.material.dispose()}}
 }
 const ports={
-  async loadChapter3Assets(){loading.calls.push('assets');return loading.assets},
+  async loadChapter3Assets(){
+    loading.calls.push('assets')
+    if(loading.wait)await loading.wait
+    if(loading.fail==='assets')throw Error('assets failure')
+    return loading.assets
+  },
   async loadChapter3PersonnelResources(){loading.calls.push('personnel');if(loading.fail==='personnel')throw Error('personnel failure');return loading.personnel},
   async loadSniperResources(g,options){loading.calls.push('sniper');assert.equal(options.characterResource,loading.personnel.character);if(loading.fail==='sniper')throw Error('sniper failure');return loading.sniper},
   createSniperVisual:g=>visual(g,true),createClearanceVisual:g=>visual(g),
@@ -105,6 +110,17 @@ test('resource pack borrows personnel character, leaves g untouched, releases on
       for(const name of ['assets','personnel','sniper'])assert.equal(loading[name].releases,1)}
     assert.deepEqual(g.campaignAssets,before)
   }
+})
+
+test('CH3 starts independent packs together and releases personnel when the environment fails late',async()=>{
+  let release
+  loading={calls:[],fail:'assets',wait:new Promise(resolve=>{release=resolve}),personnel:resource('personnel')}
+  const result=loadChapter3RuntimeResources({THREE:T})
+  assert.deepEqual(loading.calls,['assets','personnel'])
+  release()
+  await assert.rejects(result,/assets failure/)
+  assert.deepEqual(loading.calls,['assets','personnel'])
+  assert.equal(loading.personnel.releases,1)
 })
 
 test('production module resolves the supplied conversation and radio exports',async()=>{

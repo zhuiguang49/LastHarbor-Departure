@@ -37,6 +37,7 @@ try {
       performance.now=()=>stamp
       paused=true
     }
+    window.loopReady=()=>queue.length>0
     window.step=()=>{
       stamp+=40
       const work=queue
@@ -53,7 +54,9 @@ try {
   console.log('Start',JSON.stringify({locale,software,dragOnly,settings}))
   assert.equal(settings.language,locale)
   await page.evaluate(()=>window.freezeLoop())
-  await page.waitForTimeout(200)
+  // Cold uploads can delay the next frame beyond 200 ms. Wait until the
+  // manual queue has a callback. Its requestAnimationFrame is now paused.
+  await page.waitForFunction(()=>window.loopReady(),null,{polling:50})
   const result=await page.evaluate(async()=>{
     const g=window.__G,c=window.__lastHarborCampaign,p=g.player,M=window.__lastHarborMap,n=window.__lastHarborNarrative
     const router=(await import('../local/campaign-map-routing.mjs')).createMapRouter(g)

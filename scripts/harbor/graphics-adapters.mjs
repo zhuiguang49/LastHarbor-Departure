@@ -14,6 +14,26 @@ export function graphicsAdapters(code, edits) {
       const source = code.slice(node.start,node.end)
       patch(node, 'collisionCandidates',source,spatialAdapter(source))
     }
+    // Three r180 has initTexture but no public equivalent for vertex buffers.
+    // Register disposal with WebGLGeometries and use the renderer's existing
+    // WebGLAttributes cache. Do not bind an index buffer (part of VAO state),
+    // mark a skeleton as updated, draw a frame or compile an unrelated pass.
+    if (node.type === 'AssignmentExpression' && node.left.property?.name === 'initRenderTarget') {
+      const before = 'this.initRenderTarget=function(de){J.get(de).__webglFramebuffer===void 0&&oe.setupRenderTarget(de)}'
+      patch(node,'staticAttribute',before,
+        'this.harborInitAttribute=(mesh,attr)=>{if(R.get(attr))return false;I.get(mesh,mesh.geometry);R.update(attr,B.ARRAY_BUFFER);return true},'+before)
+    }
+    // Opt-in narrow tests run after Three's usual sphere check. Static
+    // instances and animated poses provide their own conservative bounds.
+    if (node.type === 'ClassMethod' && node.key?.name === 'intersectsObject') {
+      const result = node.body.body.at(-1)
+      if (result.type === 'ReturnStatement' && code.slice(result.start,result.end) === 'return this.intersectsSphere(f0)')
+        patch(result,'viewBounds','return this.intersectsSphere(f0)',
+          'return this.intersectsSphere(f0)&&(!e.harborIntersects||e.harborIntersects(this))')
+    }
+    if (scope === 'v' && node.type === 'IfStatement' && code.slice(node.test.start,node.test.end) === '!d.enabled||b<=0') {
+      patch(node.test,'planarReceiver','!d.enabled||b<=0','!d.enabled||b<=0||d.harborVisible?.(y)===false')
+    }
     // Avoid two fullscreen passes when neither depth effect is enabled.
     // Motion blur still needs the native scene attachment as its input.
     if (scope === 'P') {
@@ -57,7 +77,7 @@ export function graphicsAdapters(code, edits) {
     }
   }
   function validate() {
-    if (matched.size !== 10) throw Error('Missing graphics adapters: ' + [...matched].join(', '))
+    if (matched.size !== 13) throw Error('Missing graphics adapters: ' + [...matched].join(', '))
   }
   return { visit, validate }
 }

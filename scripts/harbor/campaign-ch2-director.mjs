@@ -95,17 +95,23 @@ export function createChapter2InfectedDirector(g,{sectionId=null,asset,bank,enab
     return Math.hypot(a.x+t*dx-point.x,a.z+t*dz-point.z)
   }
   function obstruction(member,from,to,radius=p.radius,includePlayer=true) {
+    // Most peers are in other aisles. Reject only centres outside the
+    // expanded sweep, retaining creation order and the exact overlap test.
+    const reach=radius+p.radius
+    const minX=Math.min(from.x,to.x)-reach,maxX=Math.max(from.x,to.x)+reach
+    const minZ=Math.min(from.z,to.z)-reach,maxZ=Math.max(from.z,to.z)+reach
     const crosses=(position,clearance)=>{
       const distance=horizontal(from,position)
       return segmentDistance(from,to,position)<Math.min(distance,clearance)-.00001 ||
         (distance<clearance-.00001 && horizontal(to,position)<=distance)
     }
     for(const peer of members) {
-      if(peer===member || !live(peer) || Math.abs(peer.target.actor.pos.y-from.y)>=p.height)continue
       const position=peer.target.actor.pos
+      if(peer===member || position.x<minX || position.x>maxX || position.z<minZ || position.z>maxZ ||
+         Math.abs(position.y-from.y)>=p.height || !live(peer))continue
       // Overlapping starts (e.g. external diagnostic placement) can only move
       // apart; ordinary movement may never sweep through another live capsule.
-      if(crosses(position,radius+p.radius))return peer
+      if(crosses(position,reach))return peer
     }
     if(includePlayer && g.player.alive && g.player.enabled && Math.abs(g.player.pos.y-from.y)<p.height) {
       if(crosses(g.player.pos,radius+.32))return 'player'
@@ -175,11 +181,13 @@ export function createChapter2InfectedDirector(g,{sectionId=null,asset,bank,enab
       (!safeRooms || !safeRooms.contains(point) && safeRooms.allowsEnemySegment(point,point))
   }
   function reserved(member,point){
+    const diameter=p.radius*2
+    const overlaps=pos=>Math.abs(pos.x-point.x)<diameter && Math.abs(pos.z-point.z)<diameter && horizontal(pos,point)<diameter
     for(const peer of members){
       if(peer===member || !live(peer))continue
       const state=crowd.get(peer)
-      if(horizontal(peer.target.actor.pos,point)<p.radius*2 ||
-        state.approach && state.approachUntil>time && horizontal(state.approach,point)<p.radius*2)return true
+      if(overlaps(peer.target.actor.pos) ||
+        state.approach && state.approachUntil>time && overlaps(state.approach))return true
     }
     return false
   }

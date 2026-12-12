@@ -50,6 +50,7 @@ test('rolling timing percentiles, slow-tail FPS and asynchronous GPU samples sta
   for (let i=0;i<105;i++) f.record(i+1,5,3,i%10 ? null : 2)
   const r = f.snapshot()
   assert.deepEqual([r.frames,r.p50,r.p95,r.p99,r.onePercentLow,r.gpuSamples,r.gpuMs],[100,55,100,104,9.52,10,2])
+  assert.deepEqual([r.maxMs,r.over50Ms],[105,55])
   assert.equal(r.trend.length,48)
   assert.equal(r.trend.at(-1),105)
   f.clear()
@@ -156,11 +157,20 @@ test('live preset changes, pause recycling, settings events and disposal use the
     const report = controller.snapshot()
     assert.equal(report.transitions.length,1)
     assert.equal(report.encounter.active,6)
+    g.time.real=(performance.now()-80)/1000
+    g.render.frame(.016)
+    const peak=controller.snapshot().peakCpuTick
+    assert.ok(peak.cpuMs>=80)
+    assert.equal(peak.chapter,'CH2')
+    peak.tick.test=true
     g.game.state = 'paused'
     listeners.get('game:state')()
     g.render.frame(.016)
     g.render.frame(.016)
-    assert.equal(draws,2)
+    assert.equal(draws,3)
+    assert.equal(controller.snapshot().peakCpuTick.tick.test,undefined)
+    controller.resetSamples()
+    assert.equal(controller.snapshot().peakCpuTick,null)
     g.game.state='playing'
     settings.quality='auto';settings.diagnostics=false
     controller.apply()

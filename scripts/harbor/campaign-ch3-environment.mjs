@@ -1,3 +1,4 @@
+import { staticMeshBounds } from './graphics-visibility.mjs'
 import { createChapter3Asset } from './campaign-ch3-assets.mjs'
 import { createCampaignContainers } from './campaign-containers.mjs'
 import { CH3, CH3_CONTAINERS, CH3_DISPLACED_CARGO, CH3_VEHICLES, CH3_ROUTES, CH3_BLOCKADES, CH3_ASSET_SITES, CH3_LOS, CH3_CAMERAS } from './campaign-ch3-layout.mjs'
@@ -308,6 +309,7 @@ export function buildChapter3Environment(g, {assets} = {}) {
       chunk.root.traverse(mesh=>{
         if(!mesh.isMesh)return
         const box=mesh.isInstancedMesh?mesh.boundingBox.clone():new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position)
+        if(mesh.parent===merged&&!borrowed.has(mesh.geometry))staticMeshBounds(mesh,box)
         bounds.union(box.applyMatrix4(mesh.matrixWorld))
       })
       chunk.bounds={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z}

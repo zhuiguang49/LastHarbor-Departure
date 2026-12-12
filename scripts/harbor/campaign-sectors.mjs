@@ -1,3 +1,4 @@
+import { staticMeshBounds } from './graphics-visibility.mjs'
 import { M1_WORLD, buildM1BoundarySegments } from './campaign-layout.mjs'
 import { createCampaignContainers } from './campaign-containers.mjs'
 import { buildRobotWreck } from './aftermath-robots.mjs'
@@ -438,6 +439,7 @@ export function buildCampaignSectors(g, { chapter1 = false, chapter2 = false, ch
         // factory geometry. Derive our own bounds without mutating that cache.
         const bounds = mesh.isInstancedMesh ? mesh.boundingBox.clone() :
           new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position)
+        if (mesh.parent === merged && !borrowedGeometry.has(mesh.geometry)) staticMeshBounds(mesh,bounds)
         visual.union(bounds.applyMatrix4(mesh.matrixWorld))
       })
       chunk.bounds = { minX: Math.min(chunk.bounds.minX, visual.min.x), maxX: Math.max(chunk.bounds.maxX, visual.max.x),

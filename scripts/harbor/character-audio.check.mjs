@@ -103,6 +103,30 @@ test('16 case-sensitive OGG routes match current source hashes and the native mi
   assert.ok(build.includes('Re.meleeBus=H.near;'))
 })
 
+test('compressed clips load four at a time and decode serially in manifest order',async()=>{
+  const f=fixture(),pending=[],decode=f.ctx.decodeAudioData.bind(f.ctx)
+  let decoding=false
+  f.ctx.decodeAudioData=async bytes=>{
+    assert.equal(decoding,false)
+    decoding=true
+    try {return await decode(bytes)} finally {decoding=false}
+  }
+  const result=loadInfectedAudio(f.g,{fetch:url=>new Promise(resolve=>{
+    pending.push(()=>resolve({ok:true,arrayBuffer:async()=>new TextEncoder().encode(url).buffer}))
+  })})
+  for(let i=0;i<4;i++){
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(pending.length,4)
+    assert.equal(f.ctx.decoded.length,i*4)
+    for(const finish of pending.splice(0).reverse())finish()
+  }
+  const bank=await result
+  try {
+    const decoder=new TextDecoder()
+    assert.deepEqual(f.ctx.decoded.map(buffer=>decoder.decode(buffer.bytes)),INFECTED_AUDIO_FILES.map(file=>file.url))
+  } finally {bank.dispose()}
+})
+
 test('shared buffers, independent voices, one source per voice, updates never replay', async () => {
   const f=fixture(), bank=await loadInfectedAudio(f.g,{fetch:f.fetch})
   assert.equal(f.fetched.length,16); assert.equal(f.ctx.decoded.length,16); assert.equal(f.ctx.nodes.length,1)

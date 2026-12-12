@@ -162,9 +162,18 @@ export function installChapter2SafeRooms(g,{equipment,onCheckpoint=()=>{},canInt
     }
     return true
   }
+  // syncDoor mutates the panel boxes in place. Keep those live references
+  // and skip the slab test only for disjoint horizontal bounds.
+  const enemyBoxes=rooms.flatMap(room=>[room.protectedVolume,...room.doors.flatMap(door=>door.leaves.map(leaf=>leaf.box))])
   function allowsEnemySegment(from,to,radius=.32,height=1.8) {
-    return !rooms.some(room=>segmentHits(from,to,room.protectedVolume,radius,height) ||
-      room.doors.some(door=>door.leaves.some(({box})=>segmentHits(from,to,box,radius,height))))
+    const pad=radius+1e-7 // Leave rounded edge contacts to the original test.
+    const minX=Math.min(from.x,to.x)-pad,maxX=Math.max(from.x,to.x)+pad
+    const minZ=Math.min(from.z,to.z)-pad,maxZ=Math.max(from.z,to.z)+pad
+    for(const box of enemyBoxes){
+      if(maxX<box.min.x || minX>box.max.x || maxZ<box.min.z || minZ>box.max.z)continue
+      if(segmentHits(from,to,box,radius,height))return false
+    }
+    return true
   }
   const canAttack=(from,to)=>!isSafe(to) && !contains(to) && allowsEnemySegment(from,to,0,1.8)
   const active=()=>!disposed&&g.game.state==='playing'&&g.player.alive&&g.player.enabled&&canInteract()

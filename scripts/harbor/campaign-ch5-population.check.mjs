@@ -4,6 +4,7 @@ import { nativeChapter5Fixture } from './campaign-ch5-warehouse.check.mjs'
 import { CH5_QUOTAS, CH5_INFECTED_AREAS, CH5_GROUND_SITES, CH5_AIR_SITES, createChapter5Navigation,
   createChapter5SpawnSelector } from './campaign-ch5-spawns.mjs'
 import { createChapter5Population } from './campaign-ch5-population.mjs'
+import { collisionIndex } from './performance-spatial.mjs'
 
 const json=value=>JSON.parse(JSON.stringify(value))
 const quotas={infected:7,soldier:5,hound:3,gull:3},total=18
@@ -150,6 +151,29 @@ test('CH5 drone flight checks the swept body above ground nav, including an obst
     assert.equal(selector.flight(from,to),false,'drone body intersects overhead obstacle')
     assert.equal(selector.validate('gull',site),null)
     f.g.physics.removeBox(box);f.g.physics.build();assert.ok(selector.validate('gull',site))
+  }finally{f.dispose()}
+})
+
+test('CH5 spawn volumes and flight paths agree with full scans as the shutter rises',()=>{
+  const f=fixture(),physics=f.g.physics,selector=f.selector()
+  try{
+    const index=collisionIndex(physics.boxes)
+    function sample(spatial){
+      physics.spatial=spatial
+      return [
+        ...CH5_GROUND_SITES.map(s=>selector.volume(s,.4,1.8)),
+        ...CH5_AIR_SITES.map(s=>selector.flight(f.v(s.x,s.y,s.z),f.v(8,7,12))),
+        selector.volume(f.v(-3.5,.03,-11.16),.65,1.4)
+      ]
+    }
+    for(const progress of [0,.48,1,0]){
+      f.shutters.reset({progress,started:progress>0})
+      const scan=sample(null)
+      assert.deepEqual(sample(index),scan)
+      if(progress===0||progress===1)assert.equal(scan.at(-1),progress===1)
+    }
+    const {valid,candidates,allBoxes}=index.snapshot()
+    assert.ok(valid&&candidates<allBoxes)
   }finally{f.dispose()}
 })
 

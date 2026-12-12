@@ -127,7 +127,8 @@ export function createChapter5SpawnSelector(g,{actors,random,navigation}) {
   const T=g.THREE,hub=new T.Vector3(-3.5,0,-9.5),airHub=new T.Vector3(8,7,12)
   const vector=p=>new T.Vector3(p.x,p.y,p.z)
   function volume(point,radius,height){
-    return !g.physics.boxes.some(b=>!b.bulletOnly&&point.x+radius>b.min.x&&point.x-radius<b.max.x&&
+    const boxes=g.physics.spatial?.near(point.x,point.z,radius)??g.physics.boxes
+    return !boxes.some(b=>!b.bulletOnly&&point.x+radius>b.min.x&&point.x-radius<b.max.x&&
       point.z+radius>b.min.z&&point.z-radius<b.max.z&&point.y+height>b.min.y+.025&&point.y<b.max.y-.025)
   }
   function flight(from,to){

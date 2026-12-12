@@ -6,6 +6,44 @@ import { parse } from '@babel/parser'
 import { collisionIndex } from './performance-spatial.mjs'
 import { spatialAdapter } from './graphics-adapters.mjs'
 
+const box=(x,z,width=0,depth=width)=>({min:{x,z},max:{x:x+width,z:z+depth}})
+
+test('short queries keep a one-metre halo on both sides of zero and discard distant cargo',()=>{
+  const left=box(-1,-1),origin=box(0,0),right=box(3,3),far=box(6,6)
+  const boxes=[left,origin,right,far],index=collisionIndex(boxes)
+  assert.deepEqual(index.near(0,0,1),[left,origin])
+  assert.deepEqual(index.near(-.1,-.1,1),[left,origin])
+  assert.deepEqual(index.near(2,2,1),[right])
+  assert.deepEqual(index.ray(.05,.05,-1,-1,1.05),[left,origin])
+  assert.deepEqual(index.near(0,0,8),boxes)
+  assert.equal(index.near(0,0,33),boxes)
+  assert.deepEqual(collisionIndex(boxes,new Set(),8).near(0,0,1),boxes)
+})
+
+test('oversized and moving colliders stay in source order in old, new and empty cells',()=>{
+  const first=box(-6,-6),surface=box(-110,-110,220),second=box(6,6),boat=box(30,14)
+  const last=box(-6,-6),boxes=[first,surface,second,boat,last]
+  const index=collisionIndex(boxes,new Set([boat]))
+  assert.deepEqual(index.near(-6,-6,.32),[first,surface,boat,last])
+  assert.ok(index.snapshot().valid)
+  assert.deepEqual(index.near(6,6,.32),[surface,second,boat])
+  assert.deepEqual(index.near(77,77,.32),[surface,boat])
+  // The surface fits the coarser grid. Only the moving box is always included.
+  assert.deepEqual(index.near(350,350,8),[boat])
+})
+
+test('excessive cell counts fall back to complete scans until a smaller rebuild',()=>{
+  const boxes=Array.from({length:20},(_,i)=>box(i*128,0,120))
+  const index=collisionIndex(boxes)
+  assert.equal(index.near(0,0,.32),boxes)
+  assert.equal(index.snapshot().valid,false)
+  assert.equal(index.ray(0,0,1,0,10),boxes)
+  boxes.length=2
+  index.invalidate()
+  assert.deepEqual(index.near(0,0,.32),[boxes[0]])
+  assert.ok(index.snapshot().valid)
+})
+
 // Compare the actual native solver to its adapter, in one VM so vectors
 // and result prototypes have the same identity.
 function fixture() {

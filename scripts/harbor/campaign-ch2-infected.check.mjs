@@ -265,6 +265,20 @@ test('tracker knows stationary crouched positions behind steel, takes native det
   }finally{f.cleanup()}
 })
 
+test('tracker skips redundant distant stop rays but slows on the last clear step',()=>{
+  const f=fixture({mode:'omniscient-tracker',canAttack:()=>false}),nativeLOS=physics.lineOfSight
+  let rays=0
+  physics.lineOfSight=(...args)=>{rays++;return nativeLOS.apply(physics,args)}
+  try{
+    f.placePlayer(0,-12);f.ai.reset();f.tick()
+    assert.equal(rays,0,'outside visual range neither possible stop radius limits this step')
+    assert.ok(Math.abs(f.ai.snapshot().motion.lastDistance-tuning.sprintSpeed*.05)<1e-8)
+    f.placePlayer(0,-1.6);f.ai.reset();f.tick()
+    assert.ok(rays>0)
+    assert.ok(Math.abs(f.root.position.distanceTo(f.g.player.pos)-tuning.attackDistance)<1e-8)
+  }finally{physics.lineOfSight=nativeLOS;f.cleanup()}
+})
+
 test('tracker does not apply the melee stopping radius through a wall when a valid detour remains',()=>{
   const f=fixture({mode:'omniscient-tracker'})
   try{
