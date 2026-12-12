@@ -272,18 +272,18 @@
     },
     {
       "path": "campaign/index.html",
-      "bytes": 578,
-      "sha256": "ea06f26f072c219bd88fd17417d4120cf1ed540e5a9153fe3058ed79419a8d67"
+      "bytes": 253,
+      "sha256": "f11ebeb748da9533edfa1dd51d9ea8a2ef5de6d92cd4e3f20f71002334e772d9"
     },
     {
       "path": "index.html",
-      "bytes": 578,
-      "sha256": "ea06f26f072c219bd88fd17417d4120cf1ed540e5a9153fe3058ed79419a8d67"
+      "bytes": 1451379,
+      "sha256": "0a043a5b44ba4738e43c03743f92e377b93cc2577b5ae946cecd1437041c0f73"
     },
     {
       "path": "last-harbor-night/index.html",
-      "bytes": 1448457,
-      "sha256": "50a2710c9eab64e1544ad40844db666747439b6cfdbbbf5c3956efb87617f51e"
+      "bytes": 253,
+      "sha256": "f11ebeb748da9533edfa1dd51d9ea8a2ef5de6d92cd4e3f20f71002334e772d9"
     },
     {
       "path": "local/aftermath-casualties.mjs",
@@ -352,8 +352,8 @@
     },
     {
       "path": "local/campaign-ch2-environment.mjs",
-      "bytes": 15270,
-      "sha256": "1bd499a307d5cdb94784697c6faf4c605f7174552309da7ec76152beb9ce42e8"
+      "bytes": 16350,
+      "sha256": "b5ba9ed307f98cafb83f354511a705c363bd2dd695e6183aff62d98da8a93db9"
     },
     {
       "path": "local/campaign-ch2-hints.mjs",
@@ -647,8 +647,8 @@
     },
     {
       "path": "local/campaign-loading.mjs",
-      "bytes": 5116,
-      "sha256": "1be0d32b881ad70f27530b6c2beb029ec261ec41fbba0c764d4d168db1aad53b"
+      "bytes": 5422,
+      "sha256": "db9f597d01d264141d0a75c2beba5679748bc467b77ec0fb99b80daafe640298"
     },
     {
       "path": "local/campaign-m1.mjs",
@@ -797,8 +797,8 @@
     },
     {
       "path": "local/i18n.mjs",
-      "bytes": 14502,
-      "sha256": "1faeacd00c9e4655f78b71b33a473ce9284a88fe6b523f21e58c65874844013c"
+      "bytes": 14752,
+      "sha256": "2bb74e4eb97d2419ab85ae42eeb67fce5323a206dc7ffafb33e7adbadf17198b"
     },
     {
       "path": "local/infrastructure-state.mjs",
@@ -827,8 +827,8 @@
     },
     {
       "path": "local/night.mjs",
-      "bytes": 12349,
-      "sha256": "630090d0e186247da1e5063c52adc21ef0e48d0d1e7e18a8568cfff2e22b5b26"
+      "bytes": 13078,
+      "sha256": "44369e598a3d31c92cc7836437aaae3b5f2da59d6abbd5297fc3260dce602a32"
     },
     {
       "path": "local/opening-narrative.mjs",
@@ -852,8 +852,8 @@
     },
     {
       "path": "local/player-interface.mjs",
-      "bytes": 12144,
-      "sha256": "25836e64f2a8e1a9d821ad986ce80ffa29ef6e3fb32072348569999c20111125"
+      "bytes": 12847,
+      "sha256": "d8bd63d77ea951c4736e9ac5e1dcc7a16865f621b37dbdbf13cf0e1f2ee927a7"
     },
     {
       "path": "local/player-settings.mjs",
@@ -1130,12 +1130,12 @@
     {
       "path": "package-lock.json",
       "bytes": 2151,
-      "sha256": "b643f3944230461db67dcd7fe35bdb703bd23a3f156be9a6da3c7554218c1826"
+      "sha256": "632e17bc02474ac55073c755aa1ade7a5c7700ea40a0a93500808bec84bd9790"
     },
     {
       "path": "package.json",
       "bytes": 1275,
-      "sha256": "e79e43486e05376c27379d7b5f7f04a2c9536825e559eb5260a949984455c0e0"
+      "sha256": "d7ddd07d4f6d9e50b6a1bfde8d6c735a16c353b2461a5895c749c32ccc72d9f5"
     },
     {
       "path": "scripts/harbor/aftermath-casualties.mjs",
@@ -1214,8 +1214,8 @@
     },
     {
       "path": "scripts/harbor/campaign-ch2-environment.mjs",
-      "bytes": 15270,
-      "sha256": "1bd499a307d5cdb94784697c6faf4c605f7174552309da7ec76152beb9ce42e8"
+      "bytes": 16350,
+      "sha256": "b5ba9ed307f98cafb83f354511a705c363bd2dd695e6183aff62d98da8a93db9"
     },
     {
       "path": "scripts/harbor/campaign-ch2-hints.mjs",
@@ -1514,8 +1514,8 @@
     },
     {
       "path": "scripts/harbor/campaign-loading.mjs",
-      "bytes": 5116,
-      "sha256": "1be0d32b881ad70f27530b6c2beb029ec261ec41fbba0c764d4d168db1aad53b"
+      "bytes": 5422,
+      "sha256": "db9f597d01d264141d0a75c2beba5679748bc467b77ec0fb99b80daafe640298"
     },
     {
       "path": "scripts/harbor/campaign-m1.mjs",
@@ -1674,8 +1674,8 @@
     },
     {
       "path": "scripts/harbor/i18n.mjs",
-      "bytes": 14502,
-      "sha256": "1faeacd00c9e4655f78b71b33a473ce9284a88fe6b523f21e58c65874844013c"
+      "bytes": 14752,
+      "sha256": "2bb74e4eb97d2419ab85ae42eeb67fce5323a206dc7ffafb33e7adbadf17198b"
     },
     {
       "path": "scripts/harbor/infrastructure-state.mjs",
@@ -1704,8 +1704,8 @@
     },
     {
       "path": "scripts/harbor/night.mjs",
-      "bytes": 12349,
-      "sha256": "630090d0e186247da1e5063c52adc21ef0e48d0d1e7e18a8568cfff2e22b5b26"
+      "bytes": 13078,
+      "sha256": "44369e598a3d31c92cc7836437aaae3b5f2da59d6abbd5297fc3260dce602a32"
     },
     {
       "path": "scripts/harbor/opening-narrative.mjs",
@@ -1729,8 +1729,8 @@
     },
     {
       "path": "scripts/harbor/player-interface.mjs",
-      "bytes": 12144,
-      "sha256": "25836e64f2a8e1a9d821ad986ce80ffa29ef6e3fb32072348569999c20111125"
+      "bytes": 12847,
+      "sha256": "d8bd63d77ea951c4736e9ac5e1dcc7a16865f621b37dbdbf13cf0e1f2ee927a7"
     },
     {
       "path": "scripts/harbor/player-settings.mjs",
@@ -1749,8 +1749,13 @@
     },
     {
       "path": "scripts/release/build-static.mjs",
-      "bytes": 10864,
-      "sha256": "02830c36d60083ceeed6e8eabe4ffbd7cceeef0581182b34b8736f68af6dc69b"
+      "bytes": 11657,
+      "sha256": "2b1b008e7c5fd68c395bf982cee38dd49effd2933544e9d1e5de54e7e6310f7b"
+    },
+    {
+      "path": "scripts/release/entry-language.mjs",
+      "bytes": 2814,
+      "sha256": "8865b3e73ff8803530c8a5263685140e9b1d4b79f43f7fef3613a86440c2ffad"
     },
     {
       "path": "几猫国产3A大作_V1-fable5.2.html",

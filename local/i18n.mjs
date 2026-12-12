@@ -137,6 +137,9 @@ function presentation(doc, initial, roots, reveals = new WeakMap()) {
 let boot
 export function installBootI18n(language) {
   boot?.dispose()
+  // The inline language switch can already have translated the tab caption.
+  // Re-establish the source text before the reversible DOM adapter takes over.
+  if (document.title===translate('boot.title','en'))document.title=translate('boot.title','zh-CN')
   boot = presentation(document, language, [document.querySelector('title'), document.querySelector('#boot')].filter(Boolean))
   return boot
 }
@@ -215,7 +218,7 @@ export function installI18n(g, initial = 'zh-CN') {
   const labels = registerSigns(g.mats, () => language)
   const style = doc.createElement('style')
   style.textContent = `
-    html:lang(en) .menu .m-word { font-size:clamp(38px,7vw,120px)!important; letter-spacing:-.045em!important; text-transform:uppercase; line-height:.95!important; }
+    html:lang(en) .menu .m-word { font-size:clamp(38px,7vw,120px)!important; letter-spacing:0!important; text-transform:uppercase; line-height:.95!important; }
     html:lang(en) .m-subtitle { font-size:.37em; letter-spacing:.25em; line-height:1.5; margin-top:.2em; }
     html:lang(en) .m-title-main { max-height:100%; overflow:auto; }
     html:lang(en) .m-title-main .m-premise { max-width:43ch; font-size:clamp(15px,1.28vw,19px); line-height:1.45; }

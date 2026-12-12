@@ -6,8 +6,23 @@ import { installGraphics } from './graphics.mjs'
 
 const preferences=playerPreferences(navigator.language,matchMedia('(prefers-reduced-motion: reduce)').matches)
 const settings=preferences.getSettings()
+const picker=document.getElementById('harbor-locale')
+if(picker)preferences.setSettings({language:picker.dataset.selected})
 const loading=installLoading(preferences)
-installBootI18n(settings.language)
+const bootLanguage=installBootI18n(settings.language)
+document.documentElement.classList.remove('harbor-early')
+if(picker)picker.onclick=event=>{
+  if(event.target.tagName==='BUTTON')preferences.setSettings({language:event.target.lang})
+}
+let changeLanguage=language=>bootLanguage.refresh(language)
+preferences.subscribe(keys=>{
+  if(!keys.includes('language'))return
+  changeLanguage(settings.language)
+  if(picker) {
+    picker.dataset.selected=settings.language
+    for(const button of picker.children)button.setAttribute('aria-pressed',String(button.lang===settings.language))
+  }
+})
 // Campaign addon. Uses the original renderer, assets, input and animation loop.
 while (!window.__ready && !window.__fatal) await new Promise(resolve => setTimeout(resolve, 50))
 if (window.__fatal) { loading.fail(window.__fatal); throw Error(window.__fatal) }
@@ -20,6 +35,7 @@ g.render.exposure = 1.25
 // Preserve hand/weapon readability with the original viewmodel-only IBL multiplier.
 g.render.viewFill = 6.5
 const i18n=installI18n(g,settings.language)
+changeLanguage=language=>i18n.setLanguage(language)
 // Native boot requires two frames. Further frames hidden behind the loading
 // screen are unnecessary while shared resources and the world are built.
 const initialFrame=g.render.frame

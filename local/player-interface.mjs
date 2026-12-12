@@ -15,6 +15,7 @@ const css=`
   .menu .harbor-entry-note{font:500 13px/1.45 var(--f-mono);margin-top:12px;color:var(--bone-dim)}
   .menu .harbor-entry-note:empty{display:none}
   .menu .harbor-continue{border-color:var(--signal);color:var(--signal)}
+  .menu .m-title{padding-top:calc(5.5vh + var(--sat,0px) + 68px)}
   .menu .m-title-main{overflow:auto;max-height:100%;padding:4px}
   .menu [data-s="paused"]{overflow:auto;max-height:92vh}
   .menu [data-s="paused"] .m-actions{gap:7px}
@@ -109,6 +110,16 @@ export function installPlayerInterface(g,campaign,prefs,i18n,graphics) {
     node(line,'dt','',[cn,en]);node(node(line,'dd'),'kbd').textContent=key
   }
   const title=menu.querySelector('[data-s="title"] .m-actions')
+  // Settings already has Controls and About tabs. Story replay remains
+  // available from Pause once a chapter is complete.
+  for(const button of title.querySelectorAll('button')) {
+    if(!['deploy','settings'].includes(button.dataset.act))button.remove()
+  }
+  const cover=title.closest('.m-title')
+  cover.querySelector('.m-legend')?.remove()
+  const premise=cover.querySelector('.m-premise')
+  premise.dataset.harborUi=''
+  bindings.push(()=>{premise.textContent=tr('七号泊位还有最后一艘船。天亮前，离开紫金港。','One boat remains at Berth 7. Leave Zijin Harbor before dawn.')})
   const resume=node(title,'button','btn harbor-continue',['继续上次行动','Continue'])
   resume.id='harbor-continue';title.prepend(resume)
   const note=node(title.parentElement,'p','harbor-entry-note')
@@ -198,7 +209,7 @@ export function installPlayerInterface(g,campaign,prefs,i18n,graphics) {
     root.style.setProperty('--harbor-hud',s.hudScale)
     root.style.setProperty('--harbor-subtitles',s.subtitleSize+'px')
     root.classList.toggle('harbor-high-contrast',s.contrast)
-    if(keys.includes('language'))i18n.setLanguage(s.language)
+    if(keys.includes('language') && i18n.language!==s.language)i18n.setLanguage(s.language)
     if(keys.some(k=>['quality','fps','renderScale','reflections','shadows','rainScaling','diagnostics','mouseLook'].includes(k)))graphics.apply()
     for(const update of bindings)update()
     tip.textContent=tr('无法保存章节进度，请检查浏览器存储。','Could not save. Check browser storage.')

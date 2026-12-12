@@ -96,6 +96,21 @@ export function buildChapter2Environment(g) {
     }
   }
 
+  // Two gaps at the east entrance are wider than a standing capsule.
+  // Derive each closure from the same container faces used for collision.
+  function sealEntry(id,leftId,rightId,side) {
+    const left=colliders.find(b=>b.containerId===leftId && b.part==='solid')
+    const right=rightId && colliders.find(b=>b.containerId===rightId && b.part==='solid')
+    const x0=left.max[0],x1=rightId?right.min[0]:CH2.bounds.maxX
+    const face=side>0?left.min[2]:left.max[2],height=left.max[1]
+    const z0=Math.min(face,face+side*.26),z1=Math.max(face,face+side*.26)
+    const c=recordAt((x0+x1)/2,face).context
+    c.slab('steel_dark',x0,0,z0,x1,height,z1)
+    for(const x of [x0+.065,x1-.065])c.slab('steel_galv',x-.035,0,z0-.018,x+.035,height,z1+.018)
+    for(const y of [.24,1.95])c.slab('paint_yellow',x0+.1,y,z0-.009,x1-.1,y+.09,z1+.009)
+    colliders.push({id,part:'entry-plate',min:[x0,0,z0],max:[x1,height,z1],surface:'metal',tag:'campaign-ch2-shell'})
+  }
+
   function guardBooth(zone) {
     const c=recordAt(zone.x,zone.z).context
     // Build once per room, then let the native static merger batch this with
@@ -189,6 +204,8 @@ export function buildChapter2Environment(g) {
       const template=templateFor(item)
       recordAt(item.x,item.z).placements.push({item,template})
     }
+    sealEntry('s1.north-seam','s1-north-1.0','s1-north-0.0',1)
+    sealEntry('s1.south-seam','s1-south-0.0',null,-1)
     for (const box of colliders) handles.push(g.physics.addBox(box.min,box.max,{surface:box.surface,tag:box.tag}))
     for (const zone of CH2_SAFE_ZONES) { guardBooth(zone); battery(zone) }
     obstacles=installChapter2Obstacles(g,CH2_OBSTACLES,{recordAt,ownedGeometry,ownedMaterials,borrowedGeometry,colliders,handles,batches})

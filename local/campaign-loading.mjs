@@ -36,6 +36,11 @@ export function installLoading(preferences) {
     message.textContent=text(...names[name])+'   '+count+' / '+status.total
     document.getElementById('boot-fill').style.width=(count/status.total*100)+'%'
   }
+  preferences.subscribe?.(keys=>{
+    if(!keys.includes('language') || !document.documentElement.classList.contains('harbor-loading'))return
+    if(status.stage==='error')fail(status.error)
+    else if(status.stage!=='boot')progress(status.stage,status.completed)
+  })
   function fail(error) {
     report({stage:'error',error:String(error)})
     window.__G?.game?.pause?.()
@@ -49,10 +54,10 @@ export function installLoading(preferences) {
     if(!document.getElementById('harbor-retry-load')) {
       const retry=document.createElement('button')
       retry.id='harbor-retry-load';retry.className='btn';retry.style.marginTop='20px'
-      retry.textContent=text('重新载入','Reload')
       retry.onclick=()=>location.reload()
       root.append(retry);retry.focus()
     }
+    document.getElementById('harbor-retry-load').textContent=text('重新载入','Reload')
   }
   window.addEventListener('unhandledrejection',event=>{
     if(document.documentElement.classList.contains('harbor-loading'))fail(event.reason)
